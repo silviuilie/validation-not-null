@@ -1,0 +1,23 @@
+package eu.pm.validation;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * @author eu.pm.validation:notnull generator
+ **/
+public class {className}ValidatorService implements ValidatorService<{className}> \{
+
+    private final notNullValidator notNull = new notNullValidator();
+
+    @Override
+    public List<String> validate({className} object) \{
+        List<String> errors = new ArrayList<>();
+
+        {constructorArguments:{argument| errors.addAll(notNull.validate(object, "{argument}"));
+        }}
+
+        return errors;
+    \}
+
+\}
