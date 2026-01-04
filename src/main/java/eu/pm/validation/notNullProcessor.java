@@ -63,8 +63,8 @@ public class notNullProcessor extends AbstractProcessor {
 
         Set<? extends Element> elements = env.getElementsAnnotatedWith(notNull.class);
 
-        String className = "none";
-        String packageName = "none";
+        String className = "";
+        String packageName = "";
 
         List<String> constructorArguments = new ArrayList<>();
 
@@ -83,27 +83,29 @@ public class notNullProcessor extends AbstractProcessor {
 
         }
 
-        validatorTemplate.add("className", className);
+        if (!className.isEmpty()) {
+            validatorTemplate.add("className", className);
 
-        try {
+            try {
 
-            JavaFileObject javaFileObject = filer.createSourceFile(
-                    packageName
-                            + "."
-                            + className
-                            + "ValidatorService");
-            try (Writer writer = javaFileObject.openWriter()) {
-                writer.write(validatorTemplate.render());
+                JavaFileObject javaFileObject = filer.createSourceFile(
+                        packageName
+                                + "."
+                                + className
+                                + "ValidatorService");
+                try (Writer writer = javaFileObject.openWriter()) {
+                    writer.write(validatorTemplate.render());
+                }
+
+            } catch (IOException e) {
+                messager.printMessage(
+                        Diagnostic.Kind.NOTE,
+                        e.getMessage(),
+                        env.getRootElements().stream().findFirst().get()
+                );
             }
 
-        } catch (IOException e) {
-            messager.printMessage(
-                    Diagnostic.Kind.NOTE,
-                    e.getMessage(),
-                    env.getRootElements().stream().findFirst().get()
-            );
         }
-
 
         return true;
     }

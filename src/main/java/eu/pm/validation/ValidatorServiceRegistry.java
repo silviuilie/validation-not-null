@@ -7,4 +7,6 @@ package eu.pm.validation;
  **/
 public interface ValidatorServiceRegistry {
     <T> ValidatorService<T> getValidatorService(T type);
+
+    <T> void register(ValidatorService<T> validatorService, Class<T> type);
 }
