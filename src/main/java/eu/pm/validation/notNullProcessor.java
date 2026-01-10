@@ -60,7 +60,6 @@ public class notNullProcessor extends AbstractProcessor {
 
         ST validatorTemplate = group.getInstanceOf("notNullValidator");
 
-
         Set<? extends Element> elements = env.getElementsAnnotatedWith(notNull.class);
 
         String className = "";

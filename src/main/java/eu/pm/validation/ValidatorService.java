@@ -17,7 +17,7 @@ public interface ValidatorService<T> {
                 .findFirst()
                 .ifPresent(
                     (registry)
-                            -> registry.register(this, type)
+                            -> registry.register(ValidatorService.this, type)
                 );
     }
 }
