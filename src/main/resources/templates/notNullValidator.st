@@ -21,7 +21,7 @@ public class {className}ValidatorService implements ValidatorService<{className}
     public List<String> validate({className} object) \{
         List<String> errors = new ArrayList<>();
 
-        {constructorArguments:{argument| errors.addAll(notNull.validate(object, "{argument}"));
+        {constructorArguments:{argument| errors.addAll(notNull.validate(object.{argument}, "{argument}"));
         }}
 
         return errors;
