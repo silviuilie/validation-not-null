@@ -1,8 +1,20 @@
 # notNull
 
-[Processor](https://docs.oracle.com/en/java/javase/25/docs/api/java.compiler/javax/annotation/processing/Processor.html) to be used at compile time to add [@NotNull](https://jakarta.ee/specifications/bean-validation/3.1/jakarta-validation-spec-3.1.html#builtinconstraints-notnull) like support by generating validator services.
+annotation [Processor](https://docs.oracle.com/en/java/javase/25/docs/api/java.compiler/javax/annotation/processing/Processor.html) to be used at compile time to add [@NotNull](https://jakarta.ee/specifications/bean-validation/3.1/jakarta-validation-spec-3.1.html#builtinconstraints-notnull) like support by generating validator services.
 
-### How To Use 
+## How To Use 
+
+import dependency:
+
+```xml
+
+<dependency>
+    <groupId>eu.pm.validation</groupId>
+    <artifactId>notnull</artifactId>
+    <version>0.0.2-SNAPSHOT</version>
+</dependency>
+
+```
 
 mark your fields with `@notNull`
 ```java
@@ -21,7 +33,7 @@ get the validator and use id :
 
         List<String> validationResults = new ArrayList<>();
 
-        Person person = new Person(null,null,null);
+        Person person = new Person(null, null, null);
 
         ServiceLoader
                 .load(ValidatorServiceRegistry.class)
