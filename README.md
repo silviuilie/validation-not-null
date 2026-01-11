@@ -19,15 +19,19 @@ get the validator and use id :
 
 ```java
 
-        List<String> validationResults = 
-            ServiceLoader
+        List<String> validationResults = new ArrayList<>();
+
+        ServiceLoader
                 .load(ValidatorServiceRegistry.class)
                 .findFirst()
-                .get()
-                .getValidatorService(Person.class)
-                .validate(
-                    person
-                );
+                .ifPresent(
+                    validatorServiceRegistry ->
+                        validationResults.addAll(
+                                validatorServiceRegistry
+                                 .getValidatorService(SampleOneRecord.class)
+                                 .validate(sampleOneRecord)
+                            )
+        );
 
         System.out.println(validationResults);
         
