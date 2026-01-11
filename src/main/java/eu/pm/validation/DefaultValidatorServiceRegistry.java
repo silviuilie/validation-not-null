@@ -8,7 +8,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * TODO : comment !
+ * TODO : cleanup
  *
  * @author silviu ilie
  * @since on notnull
