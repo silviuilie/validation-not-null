@@ -21,6 +21,8 @@ get the validator and use id :
 
         List<String> validationResults = new ArrayList<>();
 
+        Person person = new Person(null,null,null);
+
         ServiceLoader
                 .load(ValidatorServiceRegistry.class)
                 .findFirst()
@@ -28,8 +30,8 @@ get the validator and use id :
                     validatorServiceRegistry ->
                         validationResults.addAll(
                                 validatorServiceRegistry
-                                 .getValidatorService(SampleOneRecord.class)
-                                 .validate(sampleOneRecord)
+                                 .getValidatorService(Person.class)
+                                 .validate(person)
                             )
         );
 
