@@ -12,7 +12,7 @@ public class {className}ValidatorService implements ValidatorService<{className}
 
     private final notNullValidator notNull = new notNullValidator();
 
-    public SampleOneClassValidatorService() \{
+    public {className}ValidatorService() \{
         register({className}.class);
     \}
 
@@ -21,7 +21,7 @@ public class {className}ValidatorService implements ValidatorService<{className}
     public List<String> validate({className} object) \{
         List<String> errors = new ArrayList<>();
 
-        {constructorArguments:{argument| errors.addAll(notNull.validate(object.{argument}, "{argument}"));
+        {constructorArguments:{argument| errors.addAll(notNull.validate(object.{argument}{if(isRecord)}(){endif}, "{argument}"));
         }}
 
         return errors;

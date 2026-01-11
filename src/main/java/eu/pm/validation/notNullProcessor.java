@@ -10,24 +10,26 @@ import javax.lang.model.element.Element;
 import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.Name;
 import javax.lang.model.element.TypeElement;
-import javax.lang.model.util.Elements;
-import javax.lang.model.util.Types;
 import javax.tools.Diagnostic;
 import javax.tools.FileObject;
 import javax.tools.JavaFileObject;
 import javax.tools.StandardLocation;
-import java.io.File;
-import java.io.IOException;
-import java.io.Writer;
+import java.io.*;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 
 /**
- * TODO : comment !
+ * TODO :
+ *  - cleanup
+ *  - add module file and exports
+ *  - move service name and arguments in validatorClass
+ *  - check jdk version (write module or SPI)
+ *  - more cleanup
  *
  * @author silviu ilie
  * @since on notnull
@@ -36,10 +38,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 @SupportedSourceVersion(SourceVersion.RELEASE_25)
 public class notNullProcessor extends AbstractProcessor {
 
+    public static final String SPI_FILE = "META-INF/services/eu.pm.validation.ValidatorService";
+
     private Filer filer;
     private Messager messager;
-    private Elements elementUtils;
-    private Types typeUtils;
 
 
     private final STRawGroupDir group = new STRawGroupDir(
@@ -51,8 +53,6 @@ public class notNullProcessor extends AbstractProcessor {
         super.init(processingEnvironment);
         filer = processingEnvironment.getFiler();
         messager = processingEnvironment.getMessager();
-        elementUtils = processingEnvironment.getElementUtils();
-        typeUtils = processingEnvironment.getTypeUtils();
     }
 
     @Override
@@ -62,104 +62,169 @@ public class notNullProcessor extends AbstractProcessor {
 
     AtomicInteger pass = new AtomicInteger(0);
 
+
     public boolean internalProcess(Set<? extends TypeElement> annotations, RoundEnvironment env) {
 
         ST validatorTemplate = group.getInstanceOf("notNullValidator");
 
         Set<? extends Element> elements = env.getElementsAnnotatedWith(notNull.class);
 
-        String className = "";
+        Set<validatorClass> newClasses = new HashSet<>();
+        String currentClass = "";
         String packageName = "";
 
-        StringBuffer sb = new StringBuffer();
-        Set<String> constructorArguments = new HashSet<>();
+        Set<String> validatorServices = new HashSet<>();
+        Map<String, Set<String>> arguments = new HashMap<>();
 
         for (Element element : elements) {
 
             if (element.getKind() == ElementKind.PARAMETER) {
                 //TODO; other way to get the class name
-                className = getClassName(element).toString();
-                //TODO; other way to get the package name
+                currentClass = getClassName(element).toString();
+
+                if (arguments.containsKey(currentClass)) {
+                    arguments.get(currentClass).add(element.getSimpleName().toString());
+                } else {
+                    arguments.put(currentClass, new HashSet<>());
+                    arguments.get(currentClass).add(element.getSimpleName().toString());
+                }
                 packageName = processingEnv.getElementUtils().getPackageOf(element).getQualifiedName().toString();
 
-                constructorArguments.add(element.getSimpleName().toString());
-                sb.append("#internalProcess add " + element.getSimpleName().toString());
-                sb.append("\n");
-
-
+                newClasses.add(new validatorClass(currentClass, packageName, isRecord(element)));
             }
-
         }
-        validatorTemplate.add("constructorArguments", constructorArguments.stream().toList());
-
-        if (!className.isEmpty()) {
-            validatorTemplate.add("className", className);
 
 
-            String validatorServiceName = packageName
-                    + "."
-                    + className
-                    + "ValidatorService";
+        newClasses.forEach(newValidator -> {
+            if (!newValidator.className.isEmpty()) {
+                writeClass(env, newValidator, validatorTemplate, arguments, validatorServices);
+            }
+        });
 
+
+        StringBuilder getExistingValidatorServices = getPreviousServices();
+
+        if (env.processingOver()) {
             try {
-
-                JavaFileObject javaFileObject = filer.createSourceFile(validatorServiceName);
-                try (Writer writer = javaFileObject.openWriter()) {
-                    writer.write(validatorTemplate.render());
-                }
-
+                writeSPI(env, getExistingValidatorServices, validatorServices);
             } catch (IOException e) {
+
                 messager.printMessage(
-                        Diagnostic.Kind.NOTE,
+                        Diagnostic.Kind.ERROR,
                         e.getMessage(),
                         env.getRootElements().stream().findFirst().get()
                 );
             }
-
-            try {
-                sb.append("#internalProcess start writing SPI for validator");
-                sb.append("\n\n");
-                FileObject file = filer.createResource(
-                        StandardLocation.CLASS_OUTPUT,
-                        "",
-                        "META-INF/services/eu.pm.validation.ValidatorService"
-                );
-                sb.append("#internalProcess file created");
-                sb.append("\n\n");
-
-                Writer writer = file.openWriter();
-                writer.append(validatorServiceName);
-                sb.append("\n\n");
-                writer.close();
-                sb.append("#internalProcess  done writing SPI for validator");
-                sb.append("\n\n");
-            } catch (IOException e) {
-
-                sb.append("#internalProcess error writing SPI for validator 1 " + e.getMessage());
-                sb.append("\n\n");
-                messager.printMessage(
-                        Diagnostic.Kind.NOTE,
-                        e.getMessage(),
-                        env.getRootElements().stream().findFirst().get()
-                );
-                sb.append("#internalProcess error writing SPI for validator 2 " + e.getMessage());
-                sb.append("\n\n");
-            }
-            sb.append("\n\n");
-            try {
-                FileUtils.write(new File("/Users/silviu/Projects/validation/notNull-tests/process" + pass.getAndAdd(1) + ".log"),
-                        sb, StandardCharsets.UTF_8);
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
-
         }
 
         return true;
     }
 
+    private void writeSPI(RoundEnvironment env, StringBuilder getExistingValidatorServices, Set<String> validatorServices) throws IOException {
+        Writer writer;
+        FileObject fileObject = filer.createResource(
+                StandardLocation.CLASS_OUTPUT,
+                "",
+                SPI_FILE
+        );
+        writer = fileObject.openWriter();
+        writer.append(getExistingValidatorServices);
+
+        validatorServices.forEach(validatorServiceName -> {
+            try {
+
+                writer.append(validatorServiceName);
+                writer.append("\n");
+
+            } catch (IOException e) {
+
+                messager.printMessage(
+                        Diagnostic.Kind.ERROR,
+                        e.getMessage(),
+                        env.getRootElements().stream().findFirst().get()
+                );
+            }
+
+        });
+
+        writer.close();
+    }
+
+    private void writeClass(
+            RoundEnvironment env,
+            validatorClass newValidator,
+            ST validatorTemplate, Map<String,
+                    Set<String>> arguments,
+            Set<String> validatorServices) {
+        validatorTemplate.remove("className");
+        validatorTemplate.remove("constructorArguments");
+
+        validatorTemplate.add("constructorArguments", arguments.get(newValidator.className).stream().toList());
+        validatorTemplate.add("isRecord", newValidator.isRecord);
+        validatorTemplate.add("className", newValidator.className);
+
+
+        String validatorServiceName = newValidator.packageName
+                + "."
+                + newValidator.className
+                + "ValidatorService";
+        validatorServices.add(validatorServiceName);
+
+        try {
+
+            JavaFileObject javaFileObject = filer.createSourceFile(validatorServiceName);
+            try (Writer writer = javaFileObject.openWriter()) {
+                writer.write(validatorTemplate.render());
+            }
+
+        } catch (IOException e) {
+            messager.printMessage(
+                    Diagnostic.Kind.ERROR,
+                    e.getMessage(),
+                    env.getRootElements().stream().findFirst().get()
+            );
+        }
+    }
+
+    private StringBuilder getPreviousServices() {
+
+        StringBuilder alreadyPresentServices = new StringBuilder();
+        try {
+            FileObject fileObject = filer.getResource(
+                    StandardLocation.CLASS_OUTPUT,
+                    "",
+                    SPI_FILE);
+
+            Reader reader = fileObject.openReader(true);
+            BufferedReader bufferedReader = new BufferedReader(reader);
+            alreadyPresentServices.append(bufferedReader.lines().collect(Collectors.joining()));
+            reader.close();
+        } catch (IOException e) {
+            messager.printMessage(
+                    Diagnostic.Kind.ERROR,
+                    e.getMessage(),
+                    null
+            );
+
+        }
+        return alreadyPresentServices;
+    }
+
+    private void writerBuffer(StringBuffer sb) {
+        try {
+            FileUtils.write(new File("/Users/silviu/Projects/validation/notNull-tests/process" + pass.getAndAdd(1) + ".log"),
+                    sb, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     private static Name isConstructor(Element element) {
         return element.getEnclosingElement().getSimpleName();
+    }
+
+    private static boolean isRecord(Element element) {
+        return element.getEnclosingElement().getEnclosingElement().getKind() == ElementKind.RECORD;
     }
 
     private static Name getClassName(Element element) {
