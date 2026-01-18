@@ -35,7 +35,7 @@ import java.util.stream.Collectors;
  * @since on notnull
  **/
 @SupportedAnnotationTypes({"eu.pm.validation.notNull"})
-@SupportedSourceVersion(SourceVersion.RELEASE_17)
+@SupportedSourceVersion(SourceVersion.RELEASE_24)
 public class notNullProcessor extends AbstractProcessor {
 
     public static final String SPI_FILE = "META-INF/services/eu.pm.validation.ValidatorService";
