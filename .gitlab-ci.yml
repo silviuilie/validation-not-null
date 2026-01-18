@@ -19,7 +19,7 @@ variables:
     -DinstallAtEnd=true
     -DdeployAtEnd=true 
 
-image: maven:3-eclipse-temurin-23
+image: maven:3-eclipse-temurin-24
 
 cache:
   paths:
@@ -35,11 +35,11 @@ cache:
         coverage_format: jacoco
         path: target/site/jacoco/jacoco.xml
 
-verify:jdk17:
+verify:jdk24:
   extends:
     - .verify
 
-deploy:jdk17:
+deploy:jdk24:
   stage: deploy
   script:
     - if [ ! -f settings.xml ]; then
