@@ -1,6 +1,5 @@
 package eu.pm.validation;
 
-import org.apache.commons.io.FileUtils;
 import org.stringtemplate.v4.ST;
 import org.stringtemplate.v4.STRawGroupDir;
 
@@ -15,10 +14,8 @@ import javax.tools.FileObject;
 import javax.tools.JavaFileObject;
 import javax.tools.StandardLocation;
 import java.io.BufferedReader;
-import java.io.File;
 import java.io.IOException;
 import java.io.Writer;
-import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -28,14 +25,13 @@ import java.util.concurrent.atomic.AtomicInteger;
  *  - cleanup
  *  - add module file and exports
  *  - move service name and arguments in validatorClass
- *  - check jdk version (write module or SPI)
  *  - more cleanup
  *
  * @author silviu ilie
  * @since on notnull
  **/
 @SupportedAnnotationTypes({"eu.pm.validation.notNull"})
-@SupportedSourceVersion(SourceVersion.RELEASE_2)
+@SupportedSourceVersion(SourceVersion.RELEASE_24)
 public class notNullProcessor extends AbstractProcessor {
 
     public static final String SPI_FILE = "META-INF/services/eu.pm.validation.ValidatorService";
@@ -59,9 +55,6 @@ public class notNullProcessor extends AbstractProcessor {
     public boolean process(Set<? extends TypeElement> annotations, RoundEnvironment env) {
         return internalProcess(annotations, env);
     }
-
-    AtomicInteger pass = new AtomicInteger(0);
-    AtomicBoolean spiDone = new AtomicBoolean(false);
 
     final Set<String> validatorServices = new LinkedHashSet<>();
 
@@ -96,16 +89,17 @@ public class notNullProcessor extends AbstractProcessor {
             }
         }
 
-        newClasses.forEach(newValidator -> {
-            if (!newValidator.className.isEmpty()) {
-                writeClass(env, newValidator, validatorTemplate, arguments);
-            }
-        });
-
-        getPreviousServices();
 
         if (env.processingOver()) {
             try {
+                newClasses.forEach(newValidator -> {
+                    if (!newValidator.className.isEmpty()) {
+                        writeClass(env, newValidator, validatorTemplate, arguments);
+                    }
+                });
+
+                getPreviousServices();
+
                 writeSPI(env);
             } catch (IOException e) {
 

@@ -1,4 +1,4 @@
-package eu.pm.validation;
+package {package};
 
 import java.util.ArrayList;
 import java.util.List;
