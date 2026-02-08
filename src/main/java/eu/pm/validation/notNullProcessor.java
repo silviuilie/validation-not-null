@@ -14,14 +14,14 @@ import javax.tools.Diagnostic;
 import javax.tools.FileObject;
 import javax.tools.JavaFileObject;
 import javax.tools.StandardLocation;
-import java.io.*;
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.IOException;
+import java.io.Writer;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.stream.Collectors;
 
 /**
  * TODO :
@@ -35,7 +35,7 @@ import java.util.stream.Collectors;
  * @since on notnull
  **/
 @SupportedAnnotationTypes({"eu.pm.validation.notNull"})
-@SupportedSourceVersion(SourceVersion.RELEASE_24)
+@SupportedSourceVersion(SourceVersion.RELEASE_2)
 public class notNullProcessor extends AbstractProcessor {
 
     public static final String SPI_FILE = "META-INF/services/eu.pm.validation.ValidatorService";
@@ -61,9 +61,12 @@ public class notNullProcessor extends AbstractProcessor {
     }
 
     AtomicInteger pass = new AtomicInteger(0);
+    AtomicBoolean spiDone = new AtomicBoolean(false);
 
+    final Set<String> validatorServices = new LinkedHashSet<>();
 
     public boolean internalProcess(Set<? extends TypeElement> annotations, RoundEnvironment env) {
+
 
         ST validatorTemplate = group.getInstanceOf("notNullValidator");
 
@@ -73,7 +76,6 @@ public class notNullProcessor extends AbstractProcessor {
         String currentClass = "";
         String packageName = "";
 
-        Set<String> validatorServices = new HashSet<>();
         Map<String, Set<String>> arguments = new HashMap<>();
 
         for (Element element : elements) {
@@ -94,19 +96,17 @@ public class notNullProcessor extends AbstractProcessor {
             }
         }
 
-
         newClasses.forEach(newValidator -> {
             if (!newValidator.className.isEmpty()) {
-                writeClass(env, newValidator, validatorTemplate, arguments, validatorServices);
+                writeClass(env, newValidator, validatorTemplate, arguments);
             }
         });
 
-
-        StringBuilder getExistingValidatorServices = getPreviousServices();
+        getPreviousServices();
 
         if (env.processingOver()) {
             try {
-                writeSPI(env, getExistingValidatorServices, validatorServices);
+                writeSPI(env);
             } catch (IOException e) {
 
                 messager.printMessage(
@@ -120,21 +120,26 @@ public class notNullProcessor extends AbstractProcessor {
         return true;
     }
 
-    private void writeSPI(RoundEnvironment env, StringBuilder getExistingValidatorServices, Set<String> validatorServices) throws IOException {
-        Writer writer;
-        FileObject fileObject = filer.createResource(
+    private void writeSPI(RoundEnvironment env) throws IOException {
+
+        if (validatorServices.isEmpty()) {
+            return;
+        }
+
+        Writer writer = filer.createResource(
                 StandardLocation.CLASS_OUTPUT,
                 "",
                 SPI_FILE
-        );
-        writer = fileObject.openWriter();
-        writer.append(getExistingValidatorServices);
+        ).openWriter();
 
+        AtomicInteger services = new AtomicInteger(0);
         validatorServices.forEach(validatorServiceName -> {
             try {
 
-                writer.append(validatorServiceName);
-                writer.append("\n");
+                writer.write(validatorServiceName);
+                if (services.incrementAndGet() < validatorServices.size()) {
+                    writer.write('\n');
+                }
 
             } catch (IOException e) {
 
@@ -148,26 +153,29 @@ public class notNullProcessor extends AbstractProcessor {
         });
 
         writer.close();
+
     }
 
     private void writeClass(
             RoundEnvironment env,
             validatorClass newValidator,
             ST validatorTemplate, Map<String,
-                    Set<String>> arguments,
-            Set<String> validatorServices) {
+                    Set<String>> arguments) {
+
         validatorTemplate.remove("className");
         validatorTemplate.remove("constructorArguments");
+        validatorTemplate.remove("package");
 
         validatorTemplate.add("constructorArguments", arguments.get(newValidator.className).stream().toList());
         validatorTemplate.add("isRecord", newValidator.isRecord);
         validatorTemplate.add("className", newValidator.className);
-
+        validatorTemplate.add("package", newValidator.packageName);
 
         String validatorServiceName = newValidator.packageName
                 + "."
                 + newValidator.className
                 + "ValidatorService";
+
         validatorServices.add(validatorServiceName);
 
         try {
@@ -186,37 +194,25 @@ public class notNullProcessor extends AbstractProcessor {
         }
     }
 
-    private StringBuilder getPreviousServices() {
+    private void getPreviousServices() {
 
-        StringBuilder alreadyPresentServices = new StringBuilder();
         try {
             FileObject fileObject = filer.getResource(
                     StandardLocation.CLASS_OUTPUT,
                     "",
                     SPI_FILE);
+            try (BufferedReader r =
+                         new BufferedReader(fileObject.openReader(true))) {
 
-            Reader reader = fileObject.openReader(true);
-            BufferedReader bufferedReader = new BufferedReader(reader);
-            alreadyPresentServices.append(bufferedReader.lines().collect(Collectors.joining()));
-            reader.close();
-        } catch (IOException e) {
-            messager.printMessage(
-                    Diagnostic.Kind.ERROR,
-                    e.getMessage(),
-                    null
-            );
-
+                r.lines()
+                        .map(String::trim)
+                        .filter(s -> !s.isEmpty() && !s.startsWith("#"))
+                        .forEach(validatorServices::add);
+            }
+        } catch (IOException ignored) {
+            // no previous spi ?
         }
-        return alreadyPresentServices;
-    }
 
-    private void writerBuffer(StringBuffer sb) {
-        try {
-            FileUtils.write(new File("/Users/silviu/Projects/validation/notNull-tests/process" + pass.getAndAdd(1) + ".log"),
-                    sb, StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
     }
 
     private static Name isConstructor(Element element) {

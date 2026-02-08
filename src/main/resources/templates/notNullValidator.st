@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.ServiceLoader;
 import eu.pm.validation.*;
+import {package}.*;
 
 /**
  * @author eu.pm.validation:notnull generator
