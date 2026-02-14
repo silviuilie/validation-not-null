@@ -17,7 +17,6 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.Writer;
 import java.util.*;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -31,7 +30,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * @since on notnull
  **/
 @SupportedAnnotationTypes({"eu.pm.validation.notNull"})
-@SupportedSourceVersion(SourceVersion.RELEASE_24)
+@SupportedSourceVersion(SourceVersion.RELEASE_25)
 public class notNullProcessor extends AbstractProcessor {
 
     public static final String SPI_FILE = "META-INF/services/eu.pm.validation.ValidatorService";
@@ -57,21 +56,21 @@ public class notNullProcessor extends AbstractProcessor {
     }
 
     final Set<String> validatorServices = new LinkedHashSet<>();
+    final Set<validatorClass> newClasses = new HashSet<>();
+    Map<String, Set<String>> arguments = new HashMap<>();
 
     public boolean internalProcess(Set<? extends TypeElement> annotations, RoundEnvironment env) {
-
 
         ST validatorTemplate = group.getInstanceOf("notNullValidator");
 
         Set<? extends Element> elements = env.getElementsAnnotatedWith(notNull.class);
 
-        Set<validatorClass> newClasses = new HashSet<>();
         String currentClass = "";
         String packageName = "";
 
-        Map<String, Set<String>> arguments = new HashMap<>();
 
         for (Element element : elements) {
+
 
             if (element.getKind() == ElementKind.PARAMETER) {
                 //TODO; other way to get the class name
@@ -115,7 +114,6 @@ public class notNullProcessor extends AbstractProcessor {
     }
 
     private void writeSPI(RoundEnvironment env) throws IOException {
-
         if (validatorServices.isEmpty()) {
             return;
         }
