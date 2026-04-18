@@ -4,7 +4,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>eu.pm.validation</groupId>
     <artifactId>notnull</artifactId>
-    <version>0.0.5-SNAPSHOT</version>
+    <version>0.0.5</version>
     <url>https://gitlab.com/mt4321138/validation/notnull#notnull</url>
 
     <properties>
