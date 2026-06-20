@@ -27,7 +27,7 @@ public record Person(
 
 ```
 
-get the validator and use id :
+load the validator and use it:
 
 ```java
 
