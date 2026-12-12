@@ -1,3 +1,19 @@
+include:
+  - component: $CI_SERVER_FQDN/to-be-continuous/maven/gitlab-ci-maven@5.2.0
+    inputs:
+      image: maven:3.9.11-eclipse-temurin-25-noble
+      deploy-enabled: true
+  # semantic-release computes the next semver from conventional commits (feat: -> minor,
+  # fix: -> patch, feat!/BREAKING CHANGE -> major; chore:/doc:/build: alone -> no release). Only
+  # its info job runs: the manual mvn-release job on main then releases that version
+  # (release:prepare commits + tags), and the tag pipeline's mvn-deploy-release publishes the jar.
+  # Needs CI variables: GITLAB_TOKEN (semrel), GIT_USER_NAME + GIT_PASSWORD (release push).
+  - component: $CI_SERVER_FQDN/to-be-continuous/semantic-release/gitlab-ci-semrel@4.3.1
+    inputs:
+      info-on: prod
+      release-disabled: true
+      commit-spec: conventionalcommits
+
 variables:
   MAVEN_OPTS: >-
     -Dhttps.protocols=TLSv1.2
@@ -5,47 +21,46 @@ variables:
     -Dorg.slf4j.simpleLogger.showDateTime=true
     -Djava.awt.headless=true
 
-  # As of Maven 3.3.0 instead of this you MAY define these options in `.mvn/maven.config` so the same config is used
-  # when running from the command line.
-  # As of Maven 3.6.1, the use of `--no-tranfer-progress` (or `-ntp`) suppresses download and upload messages. The use
-  # of the `Slf4jMavenTransferListener` is no longer necessary.
-  # `installAtEnd` and `deployAtEnd` are only effective with recent version of the corresponding plugins.
   MAVEN_CLI_OPTS: >-
     --batch-mode
     --errors
     --fail-at-end
     --show-version
     --no-transfer-progress
-    -DinstallAtEnd=true
-    -DdeployAtEnd=true 
-
-image: maven:3-eclipse-temurin-25
+    -DinstallAtEnd=false
+    -DdeployAtEnd=false
 
 cache:
   paths:
     - .m2/repository
 
-.verify:
-  stage: test
-  script:
-    - 'mvn clean package -DskipTests'
-  artifacts:
-    reports:
-      coverage_report:
-        coverage_format: jacoco
-        path: target/site/jacoco/jacoco.xml
+stages:
+  - build
+  - publish
+  - test
 
-verify:jdk24:
-  extends:
-    - .verify
-
-deploy:jdk24:
-  stage: deploy
+# GitLab release for each tag pushed by mvn-release (semantic-release's own job is disabled, and
+# it is what would otherwise create the GitLab release). Notes list the feat:/fix: commits since
+# the previous tag.
+gitlab-release:
+  stage: publish
+  image: registry.gitlab.com/gitlab-org/cli:latest
+  variables:
+    GIT_DEPTH: "0"   # full history + tags, to find the previous tag
+  rules:
+    - if: $CI_COMMIT_TAG
   script:
-    - if [ ! -f settings.xml ]; then
-      echo "CI settings missing\! If deploying to GitLab Maven Repository, please see https://docs.gitlab.com/ee/user/packages/maven_repository/#create-maven-packages-with-gitlab-cicd for instructions.";
-      fi
-    - 'mvn $MAVEN_CLI_OPTS deploy --settings settings.xml'
-  only:
-    variables:
-      - $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - command -v git >/dev/null || apk add --no-cache git
+    - PREV=$(git describe --tags --abbrev=0 "${CI_COMMIT_TAG}^" 2>/dev/null || true)
+    - |
+      {
+        echo "## ${CI_COMMIT_TAG}"
+        echo
+        git log --format='- %s (%h)' ${PREV:+$PREV..}"$CI_COMMIT_TAG" \
+          | grep -E '^- (feat|fix)(\([^)]*\))?!?:' || echo "- no feat/fix commits"
+      } > release-notes.md
+    - cat release-notes.md
+  release:
+    tag_name: $CI_COMMIT_TAG
+    name: $CI_COMMIT_TAG
+    description: ./release-notes.md

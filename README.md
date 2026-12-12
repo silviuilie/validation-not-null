@@ -1,4 +1,10 @@
+[![Latest Release](https://gitlab.com/mt4321138/validation/notnull/-/badges/release.svg)](https://gitlab.com/mt4321138/validation/notnull/-/releases)
+
+
+
 # notNull
+
+
 
 annotation [Processor](https://docs.oracle.com/en/java/javase/25/docs/api/java.compiler/javax/annotation/processing/Processor.html) to be used at compile time to add [@NotNull](https://jakarta.ee/specifications/bean-validation/3.1/jakarta-validation-spec-3.1.html#builtinconstraints-notnull) like support by generating validator services.
 
