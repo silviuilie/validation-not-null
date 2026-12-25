@@ -7,6 +7,8 @@ import java.util.ServiceLoader;
 import java.util.Set;
 import java.util.function.Consumer;
 
+// common: same in notBlank and notnull except the KNOWN_VALIDATORS entry.
+// TODO: extract? into a shared commons lib (eu.pm.validation:validation-commons), see TASKS.md T-020 (notBlank) / T-016 (notnull).
 /**
  * TODO : cleanup
  *

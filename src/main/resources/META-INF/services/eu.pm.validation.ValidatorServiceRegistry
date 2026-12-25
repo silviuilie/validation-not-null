@@ -1,1 +1,3 @@
+# common: identical in notBlank and notnull.
+# TODO: extract? into a shared commons lib, see TASKS.md T-020 (notBlank) / T-016 (notnull).
 eu.pm.validation.DefaultValidatorServiceRegistry
