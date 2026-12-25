@@ -1,6 +1,5 @@
 package eu.pm.validation;
 
-import org.apache.commons.io.FileUtils;
 import org.stringtemplate.v4.ST;
 import org.stringtemplate.v4.STRawGroupDir;
 
@@ -15,14 +14,10 @@ import javax.tools.FileObject;
 import javax.tools.JavaFileObject;
 import javax.tools.StandardLocation;
 import java.io.BufferedReader;
-import java.io.File;
 import java.io.IOException;
 import java.io.Writer;
-import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.apache.commons.io.FileUtils.*;
 
 /**
  * TODO :
@@ -89,13 +84,6 @@ public class notNullProcessor extends AbstractProcessor {
                 }
                 packageName = processingEnv.getElementUtils().getPackageOf(element).getQualifiedName().toString();
 
-                writerBuffer(
-                        new StringBuffer("""
-                                isRecord(element)
-                                """ +
-                                isRecord(element) + "," + currentClass)
-                );
-
                 newClasses.add(new validatorClass(currentClass, packageName, isRecord(element)));
             }
         }
@@ -124,18 +112,6 @@ public class notNullProcessor extends AbstractProcessor {
 
         return true;
     }
-
-    AtomicInteger counter = new AtomicInteger();
-
-    private void writerBuffer(StringBuffer sb) {
-        try {
-            write(new File("/Users/silviu/Projects/validation/notNull-tests/process" + counter.getAndAdd(1) + ".log"),
-                    sb, StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
 
     private void writeSPI(RoundEnvironment env) throws IOException {
         if (validatorServices.isEmpty()) {
