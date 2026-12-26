@@ -22,6 +22,34 @@ import dependency:
 
 ```
 
+enable the annotation processor (since JDK 23 javac no longer runs processors it finds on the class path):
+
+```xml
+
+<plugin>
+    <groupId>org.apache.maven.plugins</groupId>
+    <artifactId>maven-compiler-plugin</artifactId>
+    <configuration>
+        <annotationProcessorPaths>
+            <path>
+                <groupId>eu.pm.validation</groupId>
+                <artifactId>notnull</artifactId>
+                <version>0.0.2-SNAPSHOT</version> <!-- same version as the dependency -->
+            </path>
+            <!-- the processor's template engine: optional in notnull's pom, so list it here -->
+            <path>
+                <groupId>org.antlr</groupId>
+                <artifactId>ST4</artifactId>
+                <version>4.3.4</version>
+            </path>
+        </annotationProcessorPaths>
+    </configuration>
+</plugin>
+
+```
+
+(without Maven: `javac --processor-path notnull.jar:ST4.jar:antlr-runtime.jar ...`)
+
 mark your fields with `@notNull`
 ```java
 

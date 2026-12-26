@@ -17,7 +17,6 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.Writer;
 import java.util.*;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * TODO :
@@ -93,63 +92,49 @@ public class notNullProcessor extends AbstractProcessor {
             try {
                 newClasses.forEach(newValidator -> {
                     if (!newValidator.className.isEmpty()) {
-                        writeClass(env, newValidator, validatorTemplate, arguments);
+                        writeClass(newValidator, validatorTemplate, arguments);
                     }
                 });
 
                 getPreviousServices();
 
-                writeSPI(env);
+                writeSPI();
             } catch (IOException e) {
 
-                messager.printMessage(
-                        Diagnostic.Kind.ERROR,
-                        e.getMessage(),
-                        env.getRootElements().stream().findFirst().get()
-                );
+                error(e);
             }
         }
 
         return true;
     }
 
-    private void writeSPI(RoundEnvironment env) throws IOException {
+    private void writeSPI() throws IOException {
         if (validatorServices.isEmpty()) {
             return;
         }
 
-        Writer writer = filer.createResource(
+        try (Writer writer = filer.createResource(
                 StandardLocation.CLASS_OUTPUT,
                 "",
                 SPI_FILE
-        ).openWriter();
+        ).openWriter()) {
+            writer.write(String.join("\n", validatorServices));
+        }
+    }
 
-        AtomicInteger services = new AtomicInteger(0);
-        validatorServices.forEach(validatorServiceName -> {
-            try {
-
-                writer.write(validatorServiceName);
-                if (services.incrementAndGet() < validatorServices.size()) {
-                    writer.write('\n');
-                }
-
-            } catch (IOException e) {
-
-                messager.printMessage(
-                        Diagnostic.Kind.ERROR,
-                        e.getMessage(),
-                        env.getRootElements().stream().findFirst().get()
-                );
-            }
-
-        });
-
-        writer.close();
-
+    /**
+     * Reports a failure while writing generated files. These are written in the
+     * last round, where {@link RoundEnvironment#getRootElements()} is empty, so
+     * the error is not attached to an element.
+     */
+    private void error(IOException e) {
+        messager.printMessage(
+                Diagnostic.Kind.ERROR,
+                "notNull: " + e.getClass().getSimpleName() + ": " + e.getMessage()
+        );
     }
 
     private void writeClass(
-            RoundEnvironment env,
             validatorClass newValidator,
             ST validatorTemplate, Map<String,
                     Set<String>> arguments) {
@@ -179,11 +164,7 @@ public class notNullProcessor extends AbstractProcessor {
             }
 
         } catch (IOException e) {
-            messager.printMessage(
-                    Diagnostic.Kind.ERROR,
-                    e.getMessage(),
-                    env.getRootElements().stream().findFirst().get()
-            );
+            error(e);
         }
     }
 

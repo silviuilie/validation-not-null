@@ -4,50 +4,6 @@
 
 ## Active
 
-- [ ] **T-001 Remove the hard-coded debug log from the processor** - processor, blocker
-  - verify: repo: ! grep -rq 'notNull-tests' src/main
-  - verify: repo: ! grep -rq 'writerBuffer' src/main
-  - verify: repo: ! grep -rq 'org.apache.commons.io' src/main
-  - area: processor
-  - added: 2026-12-25 by claude
-  - notes: notNullProcessor.java:91-96 calls writerBuffer() for every
-    @notNull parameter; :128-136 writes
-    /Users/silviu/Projects/validation/notNull-tests/processN.log with
-    commons-io FileUtils.write and turns any IOException into a
-    RuntimeException. Works on this Mac only; on any other machine or CI
-    runner the directory can't be created, so every compile that uses
-    @notNull crashes. Present in the released tag 0.0.5 and in HEAD. If
-    tracing is still wanted, use messager.printMessage(Kind.NOTE, ...) behind
-    a processor option (-Anotnull.debug=true, declared with
-    @SupportedOptions). Then publish a fixed release (T-023).
-
-- [ ] **T-002 Register the annotation processor so consumers actually run it** - build
-  - verify: repo: test -f src/main/resources/META-INF/services/javax.annotation.processing.Processor
-  - verify: repo: grep -qx 'eu.pm.validation.notNullProcessor' src/main/resources/META-INF/services/javax.annotation.processing.Processor
-  - verify: repo: grep -q '.proc.none./proc.' pom.xml
-  - verify: repo: grep -q 'annotationProcessorPaths' README.md
-  - area: build
-  - added: 2026-12-25 by claude
-  - notes: No META-INF/services/javax.annotation.processing.Processor, so
-    javac never discovers notNullProcessor from the dependency alone; and
-    since JDK 23 javac no longer runs class-path processors by default.
-    Add the services file; set <proc>none</proc> on this project's own
-    compiler plugin (otherwise javac finds the services file in
-    target/classes before the processor is compiled); document the consumer
-    setup in README (compile-scope dependency plus
-    maven-compiler-plugin <annotationProcessorPaths>, or -proc:full).
-    Same as notBlank T-001.
-
-- [ ] **T-003 Processor errors crash with NoSuchElementException instead of being reported** - processor
-  - verify: repo: ! grep -q 'getRootElements().stream().findFirst().get()' src/main/java/eu/pm/validation/notNullProcessor.java
-  - area: processor
-  - added: 2026-12-25 by claude
-  - notes: notNullProcessor.java:120, :165, :209. Files are written only in
-    the processingOver() round, where getRootElements() is empty, so
-    .findFirst().get() throws and hides the real IOException. Use
-    messager.printMessage(Kind.ERROR, msg) without an element. Same as
-    notBlank T-002.
-
 - [ ] **T-004 Add processor tests (compile-testing) and a test source tree** - tests
   - verify: repo: test -d src/test/java
   - verify: repo: grep -q 'compile-testing' pom.xml
@@ -144,16 +100,6 @@
     annotationProcessorPaths, T-002). Load via
     getClass().getResource("/templates/notNullValidator.st"). Same as
     notBlank T-012.
-
-- [ ] **T-014 Stop leaking build-only dependencies to consumers** - build
-  - verify: repo: ! grep -q 'artifactId.commons-io./artifactId' pom.xml
-  - verify: repo: grep -A4 'artifactId.ST4./artifactId' pom.xml | grep -q 'optional.true./optional'
-  - blocked-by: T-001 - commons-io is only used by the debug log
-  - area: build
-  - added: 2026-12-25 by claude
-  - notes: commons-io goes to every consumer's runtime classpath; it's
-    only used by the debug log. ST4 is only needed at compile time: mark it
-    optional or shade it. Same as notBlank T-013.
 
 - [ ] **T-015 Modernise the compiler setup** - build
   - verify: repo: grep -q 'maven.compiler.release.25./maven.compiler.release' pom.xml
@@ -256,7 +202,72 @@
     staged but not committed: unstage and delete it, or add .attic/ to
     .gitignore; git history is the better archive.
 
-- [ ] **T-023 Publish a release without the debug log** - release
+- [ ] **T-024 Bundle ST4 into the jar so consumers need a single processor path entry** - build
+  - verify: repo: grep -q 'maven-shade-plugin' pom.xml
+  - notes: T-014 made ST4 optional, so annotationProcessorPaths no longer pulls it in transitively and the processor fails with 'Provider eu.pm.validation.notNullProcessor could not be instantiated' unless the consumer also lists org.antlr:ST4 (now in the README, checked 2026-12-25 with a consumer build). Shade and relocate ST4 + antlr-runtime (e.g. to eu.pm.validation.shaded) so one path entry is enough, then drop the ST4 entry from the README. Same applies to notBlank T-013.
+  - added: 2026-12-25 by claude
+
+## Waiting On
+
+## Someday
+
+## Done
+
+- [x] ~~**T-003 Processor errors crash with NoSuchElementException instead of being reported**~~ (2026-12-25) - processor
+  - verify: repo: ! grep -q 'getRootElements().stream().findFirst().get()' src/main/java/eu/pm/validation/notNullProcessor.java
+  - area: processor
+  - added: 2026-12-25 by claude
+  - notes: notNullProcessor.java:120, :165, :209. Files are written only in
+    the processingOver() round, where getRootElements() is empty, so
+    .findFirst().get() throws and hides the real IOException. Use
+    messager.printMessage(Kind.ERROR, msg) without an element. Same as
+    notBlank T-002.
+
+- [x] ~~**T-002 Register the annotation processor so consumers actually run it**~~ (2026-12-25) - build
+  - verify: repo: test -f src/main/resources/META-INF/services/javax.annotation.processing.Processor
+  - verify: repo: grep -qx 'eu.pm.validation.notNullProcessor' src/main/resources/META-INF/services/javax.annotation.processing.Processor
+  - verify: repo: grep -q '.proc.none./proc.' pom.xml
+  - verify: repo: grep -q 'annotationProcessorPaths' README.md
+  - area: build
+  - added: 2026-12-25 by claude
+  - notes: No META-INF/services/javax.annotation.processing.Processor, so
+    javac never discovers notNullProcessor from the dependency alone; and
+    since JDK 23 javac no longer runs class-path processors by default.
+    Add the services file; set <proc>none</proc> on this project's own
+    compiler plugin (otherwise javac finds the services file in
+    target/classes before the processor is compiled); document the consumer
+    setup in README (compile-scope dependency plus
+    maven-compiler-plugin <annotationProcessorPaths>, or -proc:full).
+    Same as notBlank T-001.
+
+- [x] ~~**T-001 Remove the hard-coded debug log from the processor**~~ (2026-12-25) - processor, blocker
+  - verify: repo: ! grep -rq 'notNull-tests' src/main
+  - verify: repo: ! grep -rq 'writerBuffer' src/main
+  - verify: repo: ! grep -rq 'org.apache.commons.io' src/main
+  - area: processor
+  - added: 2026-12-25 by claude
+  - notes: notNullProcessor.java:91-96 calls writerBuffer() for every
+    @notNull parameter; :128-136 writes
+    /Users/silviu/Projects/validation/notNull-tests/processN.log with
+    commons-io FileUtils.write and turns any IOException into a
+    RuntimeException. Works on this Mac only; on any other machine or CI
+    runner the directory can't be created, so every compile that uses
+    @notNull crashes. Present in the released tag 0.0.5 and in HEAD. If
+    tracing is still wanted, use messager.printMessage(Kind.NOTE, ...) behind
+    a processor option (-Anotnull.debug=true, declared with
+    @SupportedOptions). Then publish a fixed release (T-023).
+
+- [x] ~~**T-014 Stop leaking build-only dependencies to consumers**~~ (2026-12-25) - build
+  - verify: repo: ! grep -q 'artifactId.commons-io./artifactId' pom.xml
+  - verify: repo: grep -A4 'artifactId.ST4./artifactId' pom.xml | grep -q 'optional.true./optional'
+  - blocked-by: T-001 - commons-io is only used by the debug log
+  - area: build
+  - added: 2026-12-25 by claude
+  - notes: commons-io goes to every consumer's runtime classpath; it's
+    only used by the debug log. ST4 is only needed at compile time: mark it
+    optional or shade it. Same as notBlank T-013.
+
+- [x] ~~**T-023 Publish a release without the debug log**~~ (2026-12-25) - release
   - verify: manual: a release newer than 0.0.5 exists in the GitLab package registry and its sources jar contains no 'notNull-tests'
   - blocked-by: T-001 - the fix has to be in first
   - area: release
@@ -265,11 +276,6 @@
     Commit the fix as `fix:` so semantic-release computes a patch, run the
     manual mvn-release job on main, and consider deleting or marking 0.0.5
     as broken in the GitLab release notes.
-
-## Waiting On
-
-## Someday
-
-## Done
+  - confirmed: manual by user 2026-12-25
 
 ## Runners
