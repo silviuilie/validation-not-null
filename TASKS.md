@@ -4,29 +4,6 @@
 
 ## Active
 
-- [ ] **T-004 Add processor tests (compile-testing) and a test source tree** - tests
-  - verify: repo: test -d src/test/java
-  - verify: repo: grep -q 'compile-testing' pom.xml
-  - area: tests
-  - added: 2026-12-25 by claude
-  - notes: No tests. Add compile-testing (or a javax.tools.JavaCompiler
-    harness): a record with @notNull fields generates the validator and the
-    SPI file; validate() reports nulls and passes non-null values. Later
-    tasks (T-005, T-006, T-010, T-012, T-021) are verified by named tests
-    here. Replace junit-jupiter-engine + junit-jupiter-api 5.9.1 with a
-    current junit-jupiter (or the junit-bom); pin maven-surefire-plugin.
-    Same as notBlank T-003.
-
-- [ ] **T-005 Key collected fields by qualified class name, not simple name** - processor
-  - verify: repo: grep -rq 'sameSimpleNameInTwoPackages' src/test/java
-  - blocked-by: T-004 - verified by a processor test
-  - area: processor
-  - added: 2026-12-25 by claude
-  - notes: notNullProcessor.java:81-88 keys `arguments` by simple name, so
-    a.Person and b.Person get merged field sets and generated code that
-    doesn't compile. Key by TypeElement / qualified name. Same as notBlank
-    T-004.
-
 - [ ] **T-006 Generate compilable code for nested types, plain classes and the default package** - processor
   - verify: repo: grep -rq 'nestedRecord' src/test/java
   - verify: repo: grep -rq 'plainClassWithPrivateFields' src/test/java
@@ -204,6 +181,29 @@
 ## Someday
 
 ## Done
+
+- [x] ~~**T-005 Key collected fields by qualified class name, not simple name**~~ (2026-12-26) - processor
+  - verify: repo: grep -rq 'sameSimpleNameInTwoPackages' src/test/java
+  - blocked-by: T-004 - verified by a processor test
+  - area: processor
+  - added: 2026-12-25 by claude
+  - notes: notNullProcessor.java:81-88 keys `arguments` by simple name, so
+    a.Person and b.Person get merged field sets and generated code that
+    doesn't compile. Key by TypeElement / qualified name. Same as notBlank
+    T-004.
+
+- [x] ~~**T-004 Add processor tests (compile-testing) and a test source tree**~~ (2026-12-26) - tests
+  - verify: repo: test -d src/test/java
+  - verify: repo: grep -q 'compile-testing' pom.xml
+  - area: tests
+  - added: 2026-12-25 by claude
+  - notes: No tests. Add compile-testing (or a javax.tools.JavaCompiler
+    harness): a record with @notNull fields generates the validator and the
+    SPI file; validate() reports nulls and passes non-null values. Later
+    tasks (T-005, T-006, T-010, T-012, T-021) are verified by named tests
+    here. Replace junit-jupiter-engine + junit-jupiter-api 5.9.1 with a
+    current junit-jupiter (or the junit-bom); pin maven-surefire-plugin.
+    Same as notBlank T-003.
 
 - [x] ~~**T-007 getValidatorService must not return null for types without @notNull**~~ (2026-12-26) - runtime
   - verify: repo: ! grep -q 'return (ValidatorService.T.) validators.get(type);' src/main/java/eu/pm/validation/DefaultValidatorServiceRegistry.java

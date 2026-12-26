@@ -55,8 +55,12 @@ public class notNullProcessor extends AbstractProcessor {
     }
 
     final Set<String> validatorServices = new LinkedHashSet<>();
-    final Set<validatorClass> newClasses = new HashSet<>();
-    Map<String, Set<String>> arguments = new HashMap<>();
+    /**
+     * The {@code @notNull} parameter names per class, keyed by package and class
+     * name (see {@link validatorClass#equals}), so that classes with the same
+     * simple name in different packages keep separate field lists.
+     */
+    final Map<validatorClass, Set<String>> arguments = new HashMap<>();
 
     public boolean internalProcess(Set<? extends TypeElement> annotations, RoundEnvironment env) {
 
@@ -64,35 +68,25 @@ public class notNullProcessor extends AbstractProcessor {
 
         Set<? extends Element> elements = env.getElementsAnnotatedWith(notNull.class);
 
-        String currentClass = "";
-        String packageName = "";
-
-
         for (Element element : elements) {
-
 
             if (element.getKind() == ElementKind.PARAMETER) {
                 //TODO; other way to get the class name
-                currentClass = getClassName(element).toString();
+                String className = getClassName(element).toString();
+                String packageName = processingEnv.getElementUtils().getPackageOf(element).getQualifiedName().toString();
 
-                if (arguments.containsKey(currentClass)) {
-                    arguments.get(currentClass).add(element.getSimpleName().toString());
-                } else {
-                    arguments.put(currentClass, new HashSet<>());
-                    arguments.get(currentClass).add(element.getSimpleName().toString());
-                }
-                packageName = processingEnv.getElementUtils().getPackageOf(element).getQualifiedName().toString();
-
-                newClasses.add(new validatorClass(currentClass, packageName, isRecord(element)));
+                arguments
+                        .computeIfAbsent(new validatorClass(className, packageName, isRecord(element)), k -> new HashSet<>())
+                        .add(element.getSimpleName().toString());
             }
         }
 
 
         if (env.processingOver()) {
             try {
-                newClasses.forEach(newValidator -> {
+                arguments.forEach((newValidator, fields) -> {
                     if (!newValidator.className.isEmpty()) {
-                        writeClass(newValidator, validatorTemplate, arguments);
+                        writeClass(newValidator, validatorTemplate, fields);
                     }
                 });
 
@@ -136,15 +130,15 @@ public class notNullProcessor extends AbstractProcessor {
 
     private void writeClass(
             validatorClass newValidator,
-            ST validatorTemplate, Map<String,
-                    Set<String>> arguments) {
+            ST validatorTemplate,
+            Set<String> fields) {
 
         validatorTemplate.remove("className");
         validatorTemplate.remove("constructorArguments");
         validatorTemplate.remove("package");
         validatorTemplate.remove("isRecord");
 
-        validatorTemplate.add("constructorArguments", arguments.get(newValidator.className).stream().toList());
+        validatorTemplate.add("constructorArguments", fields.stream().toList());
         validatorTemplate.add("isRecord", newValidator.isRecord);
         validatorTemplate.add("className", newValidator.className);
         validatorTemplate.add("package", newValidator.packageName);
