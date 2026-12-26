@@ -40,14 +40,6 @@
     (isConstructor() unused). Default package emits `package ;`. Same as
     notBlank T-005.
 
-- [ ] **T-007 getValidatorService must not return null for types without @notNull** - runtime
-  - verify: repo: ! grep -q 'return (ValidatorService.T.) validators.get(type);' src/main/java/eu/pm/validation/DefaultValidatorServiceRegistry.java
-  - area: runtime
-  - added: 2026-12-25 by claude
-  - notes: The README example NPEs for a type without a generated
-    validator. Return a no-op service or Optional. Moves to commons with
-    T-016. Same as notBlank T-006.
-
 - [ ] **T-008 Load validator services once, thread-safely, without self-registration** - runtime
   - verify: repo: grep -q 'ConcurrentHashMap' src/main/java/eu/pm/validation/DefaultValidatorServiceRegistry.java
   - area: runtime
@@ -212,6 +204,14 @@
 ## Someday
 
 ## Done
+
+- [x] ~~**T-007 getValidatorService must not return null for types without @notNull**~~ (2026-12-26) - runtime
+  - verify: repo: ! grep -q 'return (ValidatorService.T.) validators.get(type);' src/main/java/eu/pm/validation/DefaultValidatorServiceRegistry.java
+  - area: runtime
+  - added: 2026-12-25 by claude
+  - notes: The README example NPEs for a type without a generated
+    validator. Return a no-op service or Optional. Moves to commons with
+    T-016. Same as notBlank T-006.
 
 - [x] ~~**T-003 Processor errors crash with NoSuchElementException instead of being reported**~~ (2026-12-25) - processor
   - verify: repo: ! grep -q 'getRootElements().stream().findFirst().get()' src/main/java/eu/pm/validation/notNullProcessor.java

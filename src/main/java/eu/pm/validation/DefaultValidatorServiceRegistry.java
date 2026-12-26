@@ -3,11 +3,13 @@ package eu.pm.validation;
 import java.lang.reflect.Type;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.ServiceLoader;
 import java.util.Set;
 import java.util.function.Consumer;
 
-// common: same in notBlank and notnull except the KNOWN_VALIDATORS entry.
+// common: same in notBlank and notnull except the KNOWN_VALIDATORS entry and the no-op
+// fallback in getValidatorService (notnull T-007; not yet in notBlank, its T-006).
 // TODO: extract? into a shared commons lib (eu.pm.validation:validation-commons), see TASKS.md T-020 (notBlank) / T-016 (notnull).
 /**
  * TODO : cleanup
@@ -23,6 +25,11 @@ public class DefaultValidatorServiceRegistry implements ValidatorServiceRegistry
 
     private static LinkedHashMap<Object, Object> validators = new LinkedHashMap<>();
 
+    /**
+     * Returns the generated validator for {@code type}, or, when there is none
+     * (the type has no {@code @notNull} parameters), a validator that reports
+     * no errors. Never returns {@code null}.
+     */
     @Override
     public <T> ValidatorService<T> getValidatorService(Class<T> type) {
         ServiceLoader<ValidatorService> loader = ServiceLoader.load(ValidatorService.class);
@@ -46,7 +53,11 @@ public class DefaultValidatorServiceRegistry implements ValidatorServiceRegistry
             }
         });
 
-        return (ValidatorService<T>) validators.get(type);
+        @SuppressWarnings("unchecked")
+        ValidatorService<T> validatorService = (ValidatorService<T>) validators.get(type);
+
+        // no generated validator for this type: nothing to check
+        return validatorService != null ? validatorService : object -> List.of();
     }
 
 
