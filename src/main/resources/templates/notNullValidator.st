@@ -1,19 +1,17 @@
-package {package};
+{if(package)}package {package};{endif}
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.ServiceLoader;
 import eu.pm.validation.*;
-import {package}.*;
 
 /**
  * @author eu.pm.validation:notnull generator
  **/
-public class {className}ValidatorService implements ValidatorService<{className}> \{
+public class {serviceName} implements ValidatorService<{className}> \{
 
     private final notNullValidator notNull = new notNullValidator();
 
-    public {className}ValidatorService() \{
+    public {serviceName}() \{
         register({className}.class);
     \}
 
@@ -22,7 +20,7 @@ public class {className}ValidatorService implements ValidatorService<{className}
     public List<String> validate({className} object) \{
         List<String> errors = new ArrayList<>();
 
-        {constructorArguments:{argument| errors.addAll(notNull.validate(object.{argument}{if(isRecord)}(){endif}, "{argument}"));
+        {fields:{field| errors.addAll(notNull.validate(object.{field.accessor}, "{field.name}", {field.message}));
         }}
 
         return errors;

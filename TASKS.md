@@ -4,19 +4,6 @@
 
 ## Active
 
-- [ ] **T-006 Generate compilable code for nested types, plain classes and the default package** - processor
-  - verify: repo: grep -rq 'nestedRecord' src/test/java
-  - verify: repo: grep -rq 'plainClassWithPrivateFields' src/test/java
-  - verify: repo: grep -rq 'defaultPackage' src/test/java
-  - blocked-by: T-004 - verified by processor tests
-  - area: processor
-  - added: 2026-12-25 by claude
-  - notes: Nested record: `Inner` not in scope in the generated class.
-    Plain class: template reads `object.field`, private fields don't
-    compile. Non-constructor method parameters are collected as fields
-    (isConstructor() unused). Default package emits `package ;`. Same as
-    notBlank T-005.
-
 - [ ] **T-008 Load validator services once, thread-safely, without self-registration** - runtime
   - verify: repo: grep -q 'ConcurrentHashMap' src/main/java/eu/pm/validation/DefaultValidatorServiceRegistry.java
   - area: runtime
@@ -33,32 +20,6 @@
   - added: 2026-12-25 by claude
   - notes: Add `Class<T> type()` to ValidatorService, emit it from the
     template. Moves to commons with T-016. Same as notBlank T-008.
-
-- [ ] **T-010 Honour the annotation's message() attribute** - processor
-  - verify: repo: grep -rq 'customMessage' src/test/java
-  - blocked-by: T-004 - verified by a processor test
-  - area: processor
-  - added: 2026-12-25 by claude
-  - notes: notNull.message() is never read; the validator always says
-    "<name> must not be null". Pass it per field through the template.
-    Same as notBlank T-009.
-
-- [ ] **T-011 Keep field order deterministic (LinkedHashSet)** - processor
-  - verify: repo: ! grep -q 'new HashSet..()' src/main/java/eu/pm/validation/notNullProcessor.java
-  - area: processor
-  - added: 2026-12-25 by claude
-  - notes: arguments values and newClasses are HashSets (lines 64, 87), so
-    error order and generation order vary. Same as notBlank T-010.
-
-- [ ] **T-012 Don't keep stale entries in the generated services file** - processor
-  - verify: repo: grep -rq 'staleServiceEntry' src/test/java
-  - blocked-by: T-004 - verified by a processor test
-  - area: processor
-  - added: 2026-12-25 by claude
-  - notes: getPreviousServices() keeps lines for deleted/renamed classes
-    after an incremental build, so ServiceLoader throws
-    ServiceConfigurationError at runtime. Keep only entries whose class
-    still exists. Same as notBlank T-011.
 
 - [ ] **T-013 Load the StringTemplate from the processor's own class loader** - processor
   - verify: repo: ! grep -q 'new STRawGroupDir(' src/main/java/eu/pm/validation/notNullProcessor.java
@@ -148,16 +109,6 @@
     that the release job fills in). Remove the commented-out GitLab
     template (from line 62). Document the processor setup from T-002.
 
-- [ ] **T-021 Warn when @notNull is put on a primitive** - processor
-  - verify: repo: grep -rq 'primitiveParameter' src/test/java
-  - blocked-by: T-004 - verified by a processor test
-  - area: processor
-  - added: 2026-12-25 by claude
-  - notes: notNullProcessor accepts any type. On an int/boolean/... the
-    generated code autoboxes the value, which is never null, so the check
-    silently does nothing. Emit a WARNING (or ERROR) on the element when
-    element.asType().getKind().isPrimitive(). Test name: primitiveParameter.
-
 - [ ] **T-022 Repository hygiene: ignore IDE/macOS files, decide on .attic** - cleanup
   - verify: repo: grep -qx '.idea/' .gitignore
   - verify: repo: grep -qx '.DS_Store' .gitignore
@@ -181,6 +132,55 @@
 ## Someday
 
 ## Done
+
+- [x] ~~**T-021 Warn when @notNull is put on a primitive**~~ (2026-12-26) - processor
+  - verify: repo: grep -rq 'primitiveParameter' src/test/java
+  - blocked-by: T-004 - verified by a processor test
+  - area: processor
+  - added: 2026-12-25 by claude
+  - notes: notNullProcessor accepts any type. On an int/boolean/... the
+    generated code autoboxes the value, which is never null, so the check
+    silently does nothing. Emit a WARNING (or ERROR) on the element when
+    element.asType().getKind().isPrimitive(). Test name: primitiveParameter.
+
+- [x] ~~**T-012 Don't keep stale entries in the generated services file**~~ (2026-12-26) - processor
+  - verify: repo: grep -rq 'staleServiceEntry' src/test/java
+  - blocked-by: T-004 - verified by a processor test
+  - area: processor
+  - added: 2026-12-25 by claude
+  - notes: getPreviousServices() keeps lines for deleted/renamed classes
+    after an incremental build, so ServiceLoader throws
+    ServiceConfigurationError at runtime. Keep only entries whose class
+    still exists. Same as notBlank T-011.
+
+- [x] ~~**T-011 Keep field order deterministic (LinkedHashSet)**~~ (2026-12-26) - processor
+  - verify: repo: ! grep -q 'new HashSet..()' src/main/java/eu/pm/validation/notNullProcessor.java
+  - area: processor
+  - added: 2026-12-25 by claude
+  - notes: arguments values and newClasses are HashSets (lines 64, 87), so
+    error order and generation order vary. Same as notBlank T-010.
+
+- [x] ~~**T-010 Honour the annotation's message() attribute**~~ (2026-12-26) - processor
+  - verify: repo: grep -rq 'customMessage' src/test/java
+  - blocked-by: T-004 - verified by a processor test
+  - area: processor
+  - added: 2026-12-25 by claude
+  - notes: notNull.message() is never read; the validator always says
+    "<name> must not be null". Pass it per field through the template.
+    Same as notBlank T-009.
+
+- [x] ~~**T-006 Generate compilable code for nested types, plain classes and the default package**~~ (2026-12-26) - processor
+  - verify: repo: grep -rq 'nestedRecord' src/test/java
+  - verify: repo: grep -rq 'plainClassWithPrivateFields' src/test/java
+  - verify: repo: grep -rq 'defaultPackage' src/test/java
+  - blocked-by: T-004 - verified by processor tests
+  - area: processor
+  - added: 2026-12-25 by claude
+  - notes: Nested record: `Inner` not in scope in the generated class.
+    Plain class: template reads `object.field`, private fields don't
+    compile. Non-constructor method parameters are collected as fields
+    (isConstructor() unused). Default package emits `package ;`. Same as
+    notBlank T-005.
 
 - [x] ~~**T-005 Key collected fields by qualified class name, not simple name**~~ (2026-12-26) - processor
   - verify: repo: grep -rq 'sameSimpleNameInTwoPackages' src/test/java
