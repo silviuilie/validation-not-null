@@ -1,9 +1,13 @@
-package eu.pm.validation;
+package eu.pm.validation.notnull;
 
+
+import eu.pm.validation.Validator;
 
 import java.util.List;
 
 /**
+ * The {@code @notNull} check, called by the generated validators once per
+ * annotated field.
  *
  * @author silviu ilie
  * @since on notnull

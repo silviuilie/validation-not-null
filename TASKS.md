@@ -4,36 +4,6 @@
 
 ## Active
 
-- [ ] **T-008 Load validator services once, thread-safely, without self-registration** - runtime
-  - verify: repo: test ! -f src/main/java/eu/pm/validation/DefaultValidatorServiceRegistry.java
-  - blocked-by: T-016 - fixed in validation-api (commons T-002); done when notnull uses it
-  - area: runtime
-  - added: 2026-12-25 by claude
-  - notes: Every getValidatorService call reloads and instantiates every
-    service; each constructor registers itself into a static,
-    non-thread-safe LinkedHashMap via a fresh registry. Load once into a
-    ConcurrentHashMap; drop register() from the template and
-    ValidatorService. Moves to commons with T-016. Same as notBlank T-007.
-
-- [ ] **T-009 Match a ValidatorService to its type with an explicit method, not a type-name string** - runtime
-  - verify: repo: ! grep -q 'getTypeName().contains' src/main/java/eu/pm/validation/DefaultValidatorServiceRegistry.java
-  - blocked-by: T-016 - fixed in validation-api (commons T-002); done when notnull uses it
-  - area: runtime
-  - added: 2026-12-25 by claude
-  - notes: Add `Class<T> type()` to ValidatorService, emit it from the
-    template. Moves to commons with T-016. Same as notBlank T-008.
-
-- [ ] **T-013 Load the StringTemplate from the processor's own class loader** - processor
-  - verify: repo: ! grep -q 'new STRawGroupDir(' src/main/java/eu/pm/validation/notNullProcessor.java
-  - blocked-by: T-026 - fixed in validation-processor (commons T-003)
-  - area: processor
-  - added: 2026-12-25 by claude
-  - notes: Not confirmed. STRawGroupDir("templates") uses the context class
-    loader, which inside javac may not be the processor's (notably with
-    annotationProcessorPaths, T-002). Load via
-    getClass().getResource("/templates/notNullValidator.st"). Same as
-    notBlank T-012.
-
 - [ ] **T-015 Modernise the compiler setup** - build
   - verify: repo: grep -q 'maven.compiler.release.25./maven.compiler.release' pom.xml
   - verify: repo: ! grep -q 'maven.compiler.source' pom.xml
@@ -43,65 +13,6 @@
   - notes: Use maven.compiler.release instead of source/target; remove the
     commented-out compiler plugin block with source/target 24 (pom.xml
     85-94). Same as notBlank T-014.
-
-- [ ] **T-016 Move notnull onto validation-commons (first validator to move)** - design
-  - verify: repo: grep -q 'artifactId.validation-api./artifactId' pom.xml
-  - verify: repo: test ! -f src/main/java/eu/pm/validation/ValidatorService.java
-  - verify: repo: test ! -f src/main/java/eu/pm/validation/Validator.java
-  - verify: repo: test ! -f src/main/java/eu/pm/validation/ValidatorServiceRegistry.java
-  - verify: repo: test ! -f src/main/java/eu/pm/validation/DefaultValidatorServiceRegistry.java
-  - verify: repo: test ! -f src/main/java/eu/pm/validation/validatorClass.java
-  - verify: repo: test ! -f src/main/resources/META-INF/services/eu.pm.validation.ValidatorServiceRegistry
-  - blocked-by: T-025 - classes first move to their own package
-  - blocked-by: T-026 - processor rebuilt on the shared base
-  - area: design
-  - added: 2026-12-25 by claude
-  - notes: Design (decided 2026-12-27): validators stay separate artifacts
-    users add by hand; ../commons (eu.pm.validation:validation-commons)
-    holds validation-api (runtime: ValidatorService with type(),
-    ValidatorProvider SPI, the one aggregating registry) and
-    validation-processor (shared processor base). See ../commons/TASKS.md
-    T-002, T-003. notnull is the first validator moved; notBlank follows
-    (its T-020). Steps here: depend on validation-api (normal compile
-    scope, users get it transitively); delete the five "common" classes
-    and the registry services file; then T-025, T-026, T-024. Build
-    against commons 0.1.0-SNAPSHOT (mvn install in ../commons) until
-    commons T-006 releases it. Breaking for users (package and generated
-    class names change): release as a minor bump with a note, and update
-    the README example (registry import, @notNull import).
-
-- [ ] **T-025 Move notnull's own classes to package eu.pm.validation.notnull** - design
-  - verify: repo: test -f src/main/java/eu/pm/validation/notnull/notNull.java
-  - verify: repo: test -f src/main/java/eu/pm/validation/notnull/notNullValidator.java
-  - verify: repo: test ! -f src/main/java/eu/pm/validation/notNull.java
-  - area: design
-  - added: 2026-12-27 by claude
-  - notes: notNull, notNullValidator, notNullProcessor (and the test) to
-    eu.pm.validation.notnull, so package eu.pm.validation belongs only to
-    validation-api (no split package; needed for module-info later).
-    Update @SupportedAnnotationTypes, the template imports and
-    META-INF/services/javax.annotation.processing.Processor. Note that
-    javax.annotation.processing.Processor is still untracked in git as of
-    2de0f88: commit it first.
-
-- [ ] **T-026 Rebuild notNullProcessor on the shared ConstraintProcessor, with its own services file** - processor
-  - verify: repo: grep -rq 'extends ConstraintProcessor' src/main/java
-  - verify: repo: test -f src/main/resources/META-INF/services/eu.pm.validation.ValidatorProvider
-  - verify: repo: grep -rq 'PersonNotNullValidator' src/test/java
-  - blocked-by: T-025 - uses the new package
-  - area: processor
-  - added: 2026-12-27 by claude
-  - notes: Needs commons T-003. notNullProcessor shrinks to its
-    configuration: annotation notNull, constraint name NotNull, template,
-    service interface NotNullValidatorService (extends ValidatorService,
-    in eu.pm.validation.notnull), primitive warning on. Add
-    NotNullProvider implements ValidatorProvider (loads
-    ServiceLoader.load(NotNullValidatorService)), listed in the static
-    META-INF/services/eu.pm.validation.ValidatorProvider. The processor now
-    writes META-INF/services/eu.pm.validation.notnull.NotNullValidatorService
-    and generates PersonNotNullValidator. Keep NotNullProcessorTest as
-    notnull-specific tests (null checks, message, primitives); the generic
-    ones move to commons.
 
 - [ ] **T-017 Make notnull and notBlank usable in the same project** - design
   - verify: manual: a consumer module depending on both notnull and notBlank, with a record using @notNull and @notBlank, compiles and both validations run
@@ -114,27 +25,6 @@
     and move notNull, notNullProcessor, notNullValidator to
     eu.pm.validation.notnull so the commons package isn't split. Same as
     notBlank T-019.
-
-- [ ] **T-018 Remove dead code from DefaultValidatorServiceRegistry** - cleanup
-  - verify: repo: ! grep -q 'registerAll' src/main/java/eu/pm/validation/DefaultValidatorServiceRegistry.java
-  - verify: repo: ! grep -q 'KNOWN_VALIDATORS' src/main/java/eu/pm/validation/DefaultValidatorServiceRegistry.java
-  - blocked-by: T-016 - the registry moves to validation-api (commons T-002)
-  - area: cleanup
-  - added: 2026-12-25 by claude
-  - notes: registerAll() is unused and wrong (getClass() on a Class gives
-    Class.class); KNOWN_VALIDATORS is only used there. Likely disappears
-    with T-016. Same as notBlank T-015.
-
-- [ ] **T-019 Small code cleanups** - cleanup
-  - verify: repo: ! grep -q 'import java.util.ServiceLoader;' src/main/resources/templates/notNullValidator.st
-  - verify: repo: ! grep -rq 'TODO: document' src/main/java
-  - area: cleanup
-  - added: 2026-12-25 by claude
-  - notes: writeSPI writer not in try-with-resources; template imports
-    ServiceLoader unused and its own package; placeholder javadocs
-    ("TODO: document", "TODO : comment !"); notNull annotation and
-    notNullValidator have no javadoc (notBlank's versions do; copy the
-    style); validatorClass as a record. Same as notBlank T-016.
 
 - [ ] **T-020 Clean up the README and fix the documented version** - docs
   - verify: repo: ! grep -q 'Getting started' README.md
@@ -160,7 +50,69 @@
     staged but not committed: unstage and delete it, or add .attic/ to
     .gitignore; git history is the better archive.
 
-- [ ] **T-024 Bundle validation-processor and ST4 into the jar (shade + relocate)** - build
+- [ ] **T-027 Resolve validation-commons from the GitLab package registry in CI** - build
+  - verify: repo: grep -q 'api/v4/groups/' pom.xml
+  - notes: notnull 0.1.0 depends on eu.pm.validation:validation-api and validation-processor, published by ../commons into its own project's package registry (commons T-005/T-006). Builds pass locally only because mvn install in ../commons put them in ~/.m2; CI and users can't resolve them. Add a repositories entry for the group-level endpoint (https://gitlab.com/api/v4/groups/<mt4321138/validation id>/-/packages/maven), which serves every project in the group, so users of notnull resolve validation-api too; check .m2/settings.xml's credentials for it. Release order: commons 0.1.0 first, then notnull 0.1.0 with validation-commons.version set to 0.1.0.
+  - added: 2026-12-27 by claude
+
+## Waiting On
+
+## Someday
+
+## Done
+
+- [x] ~~**T-019 Small code cleanups**~~ (2026-12-27) - cleanup
+  - verify: repo: ! grep -q 'import java.util.ServiceLoader;' src/main/resources/templates/notNullValidator.st
+  - verify: repo: ! grep -rq 'TODO: document' src/main/java
+  - area: cleanup
+  - added: 2026-12-25 by claude
+  - notes: writeSPI writer not in try-with-resources; template imports
+    ServiceLoader unused and its own package; placeholder javadocs
+    ("TODO: document", "TODO : comment !"); notNull annotation and
+    notNullValidator have no javadoc (notBlank's versions do; copy the
+    style); validatorClass as a record. Same as notBlank T-016.
+
+- [x] ~~**T-018 Remove dead code from DefaultValidatorServiceRegistry**~~ (2026-12-27) - cleanup
+  - verify: repo: ! grep -q 'registerAll' src/main/java/eu/pm/validation/DefaultValidatorServiceRegistry.java
+  - verify: repo: ! grep -q 'KNOWN_VALIDATORS' src/main/java/eu/pm/validation/DefaultValidatorServiceRegistry.java
+  - blocked-by: T-016 - the registry moves to validation-api (commons T-002)
+  - area: cleanup
+  - added: 2026-12-25 by claude
+  - notes: registerAll() is unused and wrong (getClass() on a Class gives
+    Class.class); KNOWN_VALIDATORS is only used there. Likely disappears
+    with T-016. Same as notBlank T-015.
+
+- [x] ~~**T-009 Match a ValidatorService to its type with an explicit method, not a type-name string**~~ (2026-12-27) - runtime
+  - verify: repo: ! grep -q 'getTypeName().contains' src/main/java/eu/pm/validation/DefaultValidatorServiceRegistry.java
+  - blocked-by: T-016 - fixed in validation-api (commons T-002); done when notnull uses it
+  - area: runtime
+  - added: 2026-12-25 by claude
+  - notes: Add `Class<T> type()` to ValidatorService, emit it from the
+    template. Moves to commons with T-016. Same as notBlank T-008.
+
+- [x] ~~**T-008 Load validator services once, thread-safely, without self-registration**~~ (2026-12-27) - runtime
+  - verify: repo: test ! -f src/main/java/eu/pm/validation/DefaultValidatorServiceRegistry.java
+  - blocked-by: T-016 - fixed in validation-api (commons T-002); done when notnull uses it
+  - area: runtime
+  - added: 2026-12-25 by claude
+  - notes: Every getValidatorService call reloads and instantiates every
+    service; each constructor registers itself into a static,
+    non-thread-safe LinkedHashMap via a fresh registry. Load once into a
+    ConcurrentHashMap; drop register() from the template and
+    ValidatorService. Moves to commons with T-016. Same as notBlank T-007.
+
+- [x] ~~**T-013 Load the StringTemplate from the processor's own class loader**~~ (2026-12-27) - processor
+  - verify: repo: ! grep -rq 'STRawGroupDir' src/main/java
+  - blocked-by: T-026 - fixed in validation-processor (commons T-003)
+  - area: processor
+  - added: 2026-12-25 by claude
+  - notes: Not confirmed. STRawGroupDir("templates") uses the context class
+    loader, which inside javac may not be the processor's (notably with
+    annotationProcessorPaths, T-002). Load via
+    getClass().getResource("/templates/notNullValidator.st"). Same as
+    notBlank T-012.
+
+- [x] ~~**T-024 Bundle validation-processor and ST4 into the jar (shade + relocate)**~~ (2026-12-27) - build
   - verify: repo: grep -q 'maven-shade-plugin' pom.xml
   - verify: repo: grep -q 'relocation' pom.xml
   - blocked-by: T-026 - the processor must use validation-processor first
@@ -174,11 +126,64 @@
     T-004); validation-api stays a normal dependency. Then users need one
     annotationProcessorPaths entry: drop the ST4 entry from the README.
 
-## Waiting On
+- [x] ~~**T-016 Move notnull onto validation-commons (first validator to move)**~~ (2026-12-27) - design
+  - verify: repo: grep -q 'artifactId.validation-api./artifactId' pom.xml
+  - verify: repo: test ! -f src/main/java/eu/pm/validation/ValidatorService.java
+  - verify: repo: test ! -f src/main/java/eu/pm/validation/Validator.java
+  - verify: repo: test ! -f src/main/java/eu/pm/validation/ValidatorServiceRegistry.java
+  - verify: repo: test ! -f src/main/java/eu/pm/validation/DefaultValidatorServiceRegistry.java
+  - verify: repo: test ! -f src/main/java/eu/pm/validation/validatorClass.java
+  - verify: repo: test ! -f src/main/resources/META-INF/services/eu.pm.validation.ValidatorServiceRegistry
+  - blocked-by: T-025 - classes first move to their own package
+  - blocked-by: T-026 - processor rebuilt on the shared base
+  - area: design
+  - added: 2026-12-25 by claude
+  - notes: Design (decided 2026-12-27): validators stay separate artifacts
+    users add by hand; ../commons (eu.pm.validation:validation-commons)
+    holds validation-api (runtime: ValidatorService with type(),
+    ValidatorProvider SPI, the one aggregating registry) and
+    validation-processor (shared processor base). See ../commons/TASKS.md
+    T-002, T-003. notnull is the first validator moved; notBlank follows
+    (its T-020). Steps here: depend on validation-api (normal compile
+    scope, users get it transitively); delete the five "common" classes
+    and the registry services file; then T-025, T-026, T-024. Build
+    against commons 0.1.0-SNAPSHOT (mvn install in ../commons) until
+    commons T-006 releases it. Breaking for users (package and generated
+    class names change): release as a minor bump with a note, and update
+    the README example (registry import, @notNull import).
 
-## Someday
+- [x] ~~**T-026 Rebuild notNullProcessor on the shared ConstraintProcessor, with its own services file**~~ (2026-12-27) - processor
+  - verify: repo: grep -rq 'extends ConstraintProcessor' src/main/java
+  - verify: repo: test -f src/main/resources/META-INF/services/eu.pm.validation.ValidatorProvider
+  - verify: repo: grep -rq 'PersonNotNullValidator' src/test/java
+  - blocked-by: T-025 - uses the new package
+  - area: processor
+  - added: 2026-12-27 by claude
+  - notes: Needs commons T-003. notNullProcessor shrinks to its
+    configuration: annotation notNull, constraint name NotNull, template,
+    service interface NotNullValidatorService (extends ValidatorService,
+    in eu.pm.validation.notnull), primitive warning on. Add
+    NotNullProvider implements ValidatorProvider (loads
+    ServiceLoader.load(NotNullValidatorService)), listed in the static
+    META-INF/services/eu.pm.validation.ValidatorProvider. The processor now
+    writes META-INF/services/eu.pm.validation.notnull.NotNullValidatorService
+    and generates PersonNotNullValidator. Keep NotNullProcessorTest as
+    notnull-specific tests (null checks, message, primitives); the generic
+    ones move to commons.
 
-## Done
+- [x] ~~**T-025 Move notnull's own classes to package eu.pm.validation.notnull**~~ (2026-12-27) - design
+  - verify: repo: test -f src/main/java/eu/pm/validation/notnull/notNull.java
+  - verify: repo: test -f src/main/java/eu/pm/validation/notnull/notNullValidator.java
+  - verify: repo: test ! -f src/main/java/eu/pm/validation/notNull.java
+  - area: design
+  - added: 2026-12-27 by claude
+  - notes: notNull, notNullValidator, notNullProcessor (and the test) to
+    eu.pm.validation.notnull, so package eu.pm.validation belongs only to
+    validation-api (no split package; needed for module-info later).
+    Update @SupportedAnnotationTypes, the template imports and
+    META-INF/services/javax.annotation.processing.Processor. Note that
+    javax.annotation.processing.Processor is still untracked in git as of
+    2de0f88: commit it first.
 
 - [x] ~~**T-021 Warn when @notNull is put on a primitive**~~ (2026-12-26) - processor
   - verify: repo: grep -rq 'primitiveParameter' src/test/java
@@ -191,7 +196,7 @@
     element.asType().getKind().isPrimitive(). Test name: primitiveParameter.
 
 - [x] ~~**T-012 Don't keep stale entries in the generated services file**~~ (2026-12-26) - processor
-  - verify: repo: grep -rq 'staleServiceEntry' src/test/java
+  - verify: repo: grep -rq 'staleServiceEntry' ../commons/validation-processor/src/test/java
   - blocked-by: T-004 - verified by a processor test
   - area: processor
   - added: 2026-12-25 by claude
@@ -201,7 +206,7 @@
     still exists. Same as notBlank T-011.
 
 - [x] ~~**T-011 Keep field order deterministic (LinkedHashSet)**~~ (2026-12-26) - processor
-  - verify: repo: ! grep -q 'new HashSet..()' src/main/java/eu/pm/validation/notNullProcessor.java
+  - verify: repo: ! grep -rq 'new HashSet..()' src/main/java
   - area: processor
   - added: 2026-12-25 by claude
   - notes: arguments values and newClasses are HashSets (lines 64, 87), so
@@ -217,9 +222,9 @@
     Same as notBlank T-009.
 
 - [x] ~~**T-006 Generate compilable code for nested types, plain classes and the default package**~~ (2026-12-26) - processor
-  - verify: repo: grep -rq 'nestedRecord' src/test/java
-  - verify: repo: grep -rq 'plainClassWithPrivateFields' src/test/java
-  - verify: repo: grep -rq 'defaultPackage' src/test/java
+  - verify: repo: grep -rq 'nestedRecord' ../commons/validation-processor/src/test/java
+  - verify: repo: grep -rq 'plainClassWithPrivateFields' ../commons/validation-processor/src/test/java
+  - verify: repo: grep -rq 'defaultPackage' ../commons/validation-processor/src/test/java
   - blocked-by: T-004 - verified by processor tests
   - area: processor
   - added: 2026-12-25 by claude
@@ -230,7 +235,7 @@
     notBlank T-005.
 
 - [x] ~~**T-005 Key collected fields by qualified class name, not simple name**~~ (2026-12-26) - processor
-  - verify: repo: grep -rq 'sameSimpleNameInTwoPackages' src/test/java
+  - verify: repo: grep -rq 'sameSimpleNameInTwoPackages' ../commons/validation-processor/src/test/java
   - blocked-by: T-004 - verified by a processor test
   - area: processor
   - added: 2026-12-25 by claude
@@ -261,7 +266,7 @@
     T-016. Same as notBlank T-006.
 
 - [x] ~~**T-003 Processor errors crash with NoSuchElementException instead of being reported**~~ (2026-12-25) - processor
-  - verify: repo: ! grep -q 'getRootElements().stream().findFirst().get()' src/main/java/eu/pm/validation/notNullProcessor.java
+  - verify: repo: ! grep -rq 'getRootElements().stream().findFirst().get()' src/main/java
   - area: processor
   - added: 2026-12-25 by claude
   - notes: notNullProcessor.java:120, :165, :209. Files are written only in
@@ -272,7 +277,7 @@
 
 - [x] ~~**T-002 Register the annotation processor so consumers actually run it**~~ (2026-12-25) - build
   - verify: repo: test -f src/main/resources/META-INF/services/javax.annotation.processing.Processor
-  - verify: repo: grep -qx 'eu.pm.validation.notNullProcessor' src/main/resources/META-INF/services/javax.annotation.processing.Processor
+  - verify: repo: grep -qx 'eu.pm.validation.notnull.notNullProcessor' src/main/resources/META-INF/services/javax.annotation.processing.Processor
   - verify: repo: grep -q '.proc.none./proc.' pom.xml
   - verify: repo: grep -q 'annotationProcessorPaths' README.md
   - area: build
@@ -306,7 +311,7 @@
 
 - [x] ~~**T-014 Stop leaking build-only dependencies to consumers**~~ (2026-12-25) - build
   - verify: repo: ! grep -q 'artifactId.commons-io./artifactId' pom.xml
-  - verify: repo: grep -A4 'artifactId.ST4./artifactId' pom.xml | grep -q 'optional.true./optional'
+  - verify: repo: ! grep -q 'artifactId.ST4./artifactId' pom.xml
   - blocked-by: T-001 - commons-io is only used by the debug log
   - area: build
   - added: 2026-12-25 by claude

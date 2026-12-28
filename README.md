@@ -10,14 +10,15 @@ annotation [Processor](https://docs.oracle.com/en/java/javase/25/docs/api/java.c
 
 ## How To Use 
 
-import dependency:
+add the dependency (it brings `validation-api`, the runtime part shared by all
+`eu.pm.validation` validators, see [validation commons](https://gitlab.com/mt4321138/validation/commons)):
 
 ```xml
 
 <dependency>
     <groupId>eu.pm.validation</groupId>
     <artifactId>notnull</artifactId>
-    <version>0.0.2-SNAPSHOT</version>
+    <version>0.1.0</version>
 </dependency>
 
 ```
@@ -34,13 +35,7 @@ enable the annotation processor (since JDK 23 javac no longer runs processors it
             <path>
                 <groupId>eu.pm.validation</groupId>
                 <artifactId>notnull</artifactId>
-                <version>0.0.2-SNAPSHOT</version> <!-- same version as the dependency -->
-            </path>
-            <!-- the processor's template engine: optional in notnull's pom, so list it here -->
-            <path>
-                <groupId>org.antlr</groupId>
-                <artifactId>ST4</artifactId>
-                <version>4.3.4</version>
+                <version>0.1.0</version> <!-- same version as the dependency -->
             </path>
         </annotationProcessorPaths>
     </configuration>
@@ -48,43 +43,47 @@ enable the annotation processor (since JDK 23 javac no longer runs processors it
 
 ```
 
-(without Maven: `javac --processor-path notnull.jar:ST4.jar:antlr-runtime.jar ...`)
+The processor's own dependencies (the shared processor base and StringTemplate)
+are bundled inside the notnull jar, so this one entry is enough.
+(without Maven: `javac --processor-path notnull.jar ...`)
 
-mark your fields with `@notNull`
+mark your record components (or constructor parameters) with `@notNull`
 ```java
+
+import eu.pm.validation.notnull.notNull;
 
 public record Person(
         @notNull String firstName,
         String lastName,
-        @notNull String address
+        @notNull(message = "is required") String address
 ) {}
 
 ```
 
-load the validator and use it:
+The processor generates `PersonNotNullValidator` next to `Person`. Ask the
+registry for a type's validation; it combines the checks of every
+`eu.pm.validation` validator on the class path:
 
 ```java
 
-        List<String> validationResults = new ArrayList<>();
+import eu.pm.validation.ValidatorServiceRegistry;
 
-        Person person = new Person(null, null, null);
+        List<String> errors = ValidatorServiceRegistry.get()
+                .getValidatorService(Person.class)
+                .validate(new Person(null, null, null));
 
-        ServiceLoader
-                .load(ValidatorServiceRegistry.class)
-                .findFirst()
-                .ifPresent(
-                    validatorServiceRegistry ->
-                        validationResults.addAll(
-                                validatorServiceRegistry
-                                 .getValidatorService(Person.class)
-                                 .validate(person)
-                            )
-        );
-
-        System.out.println(validationResults);
+        System.out.println(errors);   // [firstName must not be null, address is required]
         
 ```
 
+### Upgrading from 0.0.x
+
+0.1.0 moves to [validation commons](https://gitlab.com/mt4321138/validation/commons):
+
+- `@notNull` is now `eu.pm.validation.notnull.notNull`;
+- generated classes are called `PersonNotNullValidator` (was `PersonValidatorService`);
+- get the registry with `ValidatorServiceRegistry.get()`;
+- drop the `org.antlr:ST4` entry from `annotationProcessorPaths`.
 
 <!-- 
 ## Getting started

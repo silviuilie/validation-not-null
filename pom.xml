@@ -3,13 +3,14 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>eu.pm.validation</groupId>
     <artifactId>notnull</artifactId>
-    <version>0.0.7-SNAPSHOT</version>
+    <version>0.1.0-SNAPSHOT</version>
     <url>https://gitlab.com/mt4321138/validation/notnull#notnull</url>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.source>25</maven.compiler.source>
         <maven.compiler.target>25</maven.compiler.target>
+        <validation-commons.version>0.1.0-SNAPSHOT</validation-commons.version>
     </properties>
 
     <!-- required by mvn-release (maven-release-plugin pushes the release commits + tag here) -->
@@ -32,12 +33,18 @@
     </distributionManagement>
 
     <dependencies>
+        <!-- runtime: ValidatorService, ValidatorProvider and the registry; users get it transitively -->
         <dependency>
-            <groupId>org.antlr</groupId>
-            <artifactId>ST4</artifactId>
-            <version>4.3.4</version>
-            <scope>compile</scope>
-            <optional>true</optional>
+            <groupId>eu.pm.validation</groupId>
+            <artifactId>validation-api</artifactId>
+            <version>${validation-commons.version}</version>
+        </dependency>
+        <!-- compile time: the shared processor base and its template engine (ST4 + antlr-runtime).
+             Bundled into this jar by maven-shade-plugin, relocated, and removed from the installed pom -->
+        <dependency>
+            <groupId>eu.pm.validation</groupId>
+            <artifactId>validation-processor</artifactId>
+            <version>${validation-commons.version}</version>
         </dependency>
 
 
@@ -74,6 +81,79 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.4</version>
+            </plugin>
+            <!-- bundles validation-processor, ST4 and antlr-runtime into notnull's jar under
+                 eu.pm.validation.notnull.shaded, so users need a single annotationProcessorPaths
+                 entry and two validators built on different commons versions can't clash -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-shade-plugin</artifactId>
+                <version>3.6.0</version>
+                <dependencies>
+                    <!-- reads Java 25 class files (3.6.0 ships ASM 9.7) -->
+                    <dependency>
+                        <groupId>org.ow2.asm</groupId>
+                        <artifactId>asm</artifactId>
+                        <version>9.8</version>
+                    </dependency>
+                    <dependency>
+                        <groupId>org.ow2.asm</groupId>
+                        <artifactId>asm-commons</artifactId>
+                        <version>9.8</version>
+                    </dependency>
+                </dependencies>
+                <executions>
+                    <execution>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>shade</goal>
+                        </goals>
+                        <configuration>
+                            <artifactSet>
+                                <includes>
+                                    <include>eu.pm.validation:validation-processor</include>
+                                    <include>org.antlr:ST4</include>
+                                    <include>org.antlr:antlr-runtime</include>
+                                </includes>
+                            </artifactSet>
+                            <relocations>
+                                <relocation>
+                                    <pattern>eu.pm.validation.processor</pattern>
+                                    <shadedPattern>eu.pm.validation.notnull.shaded.processor</shadedPattern>
+                                </relocation>
+                                <relocation>
+                                    <pattern>org.stringtemplate</pattern>
+                                    <shadedPattern>eu.pm.validation.notnull.shaded.org.stringtemplate</shadedPattern>
+                                </relocation>
+                                <relocation>
+                                    <pattern>org.antlr</pattern>
+                                    <shadedPattern>eu.pm.validation.notnull.shaded.org.antlr</shadedPattern>
+                                </relocation>
+                            </relocations>
+                            <filters>
+                                <!-- the bundled jars' own metadata; notnull's manifest and pom.properties stay -->
+                                <filter>
+                                    <artifact>org.antlr:*</artifact>
+                                    <excludes>
+                                        <exclude>META-INF/MANIFEST.MF</exclude>
+                                        <exclude>META-INF/maven/**</exclude>
+                                    </excludes>
+                                </filter>
+                                <filter>
+                                    <artifact>eu.pm.validation:validation-processor</artifact>
+                                    <excludes>
+                                        <exclude>META-INF/MANIFEST.MF</exclude>
+                                        <exclude>META-INF/maven/**</exclude>
+                                    </excludes>
+                                </filter>
+                            </filters>
+                            <transformers>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
+                            </transformers>
+                            <dependencyReducedPomLocation>${project.build.directory}/dependency-reduced-pom.xml</dependencyReducedPomLocation>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
