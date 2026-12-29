@@ -8,8 +8,9 @@
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <maven.compiler.source>25</maven.compiler.source>
-        <maven.compiler.target>25</maven.compiler.target>
+        <!-- javac option "release 25": language level, class file version and the JDK 25 API in one,
+             so a build on a newer JDK can't use APIs that don't exist on 25 -->
+        <maven.compiler.release>25</maven.compiler.release>
         <validation-commons.version>0.1.0</validation-commons.version>
     </properties>
 
@@ -75,6 +76,7 @@
     <build>
         <plugins>
             <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.15.0</version>
                 <configuration>
@@ -176,16 +178,6 @@
                     </execution>
                 </executions>
             </plugin>
-<!--
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-compiler-plugin</artifactId>
-                <configuration>
-                    <source>24</source>
-                    <target>24</target>
-                </configuration>
-            </plugin>
--->
         </plugins>
     </build>
 </project>

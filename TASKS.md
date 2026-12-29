@@ -4,16 +4,6 @@
 
 ## Active
 
-- [ ] **T-015 Modernise the compiler setup** - build
-  - verify: repo: grep -q 'maven.compiler.release.25./maven.compiler.release' pom.xml
-  - verify: repo: ! grep -q 'maven.compiler.source' pom.xml
-  - verify: repo: ! grep -q '.source.24./source.' pom.xml
-  - area: build
-  - added: 2026-12-25 by claude
-  - notes: Use maven.compiler.release instead of source/target; remove the
-    commented-out compiler plugin block with source/target 24 (pom.xml
-    85-94). Same as notBlank T-014.
-
 - [ ] **T-017 Make notnull and notBlank usable in the same project** - design
   - verify: manual: a consumer module depending on both notnull and notBlank, with a record using @notNull and @notBlank, compiles and both validations run
   - blocked-by: T-016 - needs the shared commons lib and its aggregating registry
@@ -50,16 +40,26 @@
     staged but not committed: unstage and delete it, or add .attic/ to
     .gitignore; git history is the better archive.
 
-- [ ] **T-027 Resolve validation-commons from the GitLab package registry in CI** - build
-  - verify: repo: grep -q 'api/v4/groups/' pom.xml
-  - notes: notnull 0.1.0 depends on eu.pm.validation:validation-api and validation-processor, published by ../commons into its own project's package registry (commons T-005/T-006). Builds pass locally only because mvn install in ../commons put them in ~/.m2; CI and users can't resolve them. Add a repositories entry for the group-level endpoint (https://gitlab.com/api/v4/groups/<mt4321138/validation id>/-/packages/maven), which serves every project in the group, so users of notnull resolve validation-api too; check .m2/settings.xml's credentials for it. Release order: commons 0.1.0 first, then notnull 0.1.0 with validation-commons.version set to 0.1.0.
-  - added: 2026-12-27 by claude
-
 ## Waiting On
 
 ## Someday
 
 ## Done
+
+- [x] ~~**T-015 Modernise the compiler setup**~~ (2026-12-29) - build
+  - verify: repo: grep -q 'maven.compiler.release.25./maven.compiler.release' pom.xml
+  - verify: repo: ! grep -q 'maven.compiler.source' pom.xml
+  - verify: repo: ! grep -q '.source.24./source.' pom.xml
+  - area: build
+  - added: 2026-12-25 by claude
+  - notes: Use maven.compiler.release instead of source/target; remove the
+    commented-out compiler plugin block with source/target 24 (pom.xml
+    85-94). Same as notBlank T-014.
+
+- [x] ~~**T-027 Resolve validation-commons from the GitLab package registry in CI**~~ (2026-12-29) - build
+  - verify: repo: grep -q 'api/v4/groups/' pom.xml
+  - notes: notnull 0.1.0 depends on eu.pm.validation:validation-api and validation-processor, published by ../commons into its own project's package registry (commons T-005/T-006). Builds pass locally only because mvn install in ../commons put them in ~/.m2; CI and users can't resolve them. Add a repositories entry for the group-level endpoint (https://gitlab.com/api/v4/groups/<mt4321138/validation id>/-/packages/maven), which serves every project in the group, so users of notnull resolve validation-api too; check .m2/settings.xml's credentials for it. Release order: commons 0.1.0 first, then notnull 0.1.0 with validation-commons.version set to 0.1.0.
+  - added: 2026-12-27 by claude
 
 - [x] ~~**T-019 Small code cleanups**~~ (2026-12-27) - cleanup
   - verify: repo: ! grep -q 'import java.util.ServiceLoader;' src/main/resources/templates/notNullValidator.st
