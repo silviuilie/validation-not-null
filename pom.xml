@@ -32,6 +32,13 @@
         </snapshotRepository>
     </distributionManagement>
 
+    <repositories>
+        <repository>
+            <id>gitlab-validation</id>
+            <url>https://gitlab.com/api/v4/groups/121471238/-/packages/maven</url>
+        </repository>
+    </repositories>
+
     <dependencies>
         <!-- runtime: ValidatorService, ValidatorProvider and the registry; users get it transitively -->
         <dependency>
