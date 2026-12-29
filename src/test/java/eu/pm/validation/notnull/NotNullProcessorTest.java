@@ -36,7 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * notnull-specific behaviour of {@link notNullProcessor}: the null check, its
+ * notNull-specific behaviour of {@link notNullProcessor}: the null check, its
  * message, primitives, and loading the generated validators through
  * {@link NotNullProvider} and the registry. The generic processor behaviour
  * (nested types, visibility, accessors, incremental builds, ...) is tested in

@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.ServiceLoader;
 
 /**
- * Hands notnull's generated validators to the registry
+ * Hands notNull's generated validators to the registry
  * ({@code ValidatorServiceRegistry.get()}), which combines them with those of
  * other validator libraries. Listed in
  * {@code META-INF/services/eu.pm.validation.ValidatorProvider}.

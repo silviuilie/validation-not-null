@@ -17,8 +17,8 @@ add the dependency (it brings `validation-api`, the runtime part shared by all
 
 <dependency>
     <groupId>eu.pm.validation</groupId>
-    <artifactId>notnull</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <artifactId>notNull</artifactId>
+    <version>0.1.1-SNAPSHOT</version>
 </dependency>
 
 ```
@@ -47,8 +47,8 @@ enable the annotation processor (since JDK 23 javac no longer runs processors it
         <annotationProcessorPaths>
             <path>
                 <groupId>eu.pm.validation</groupId>
-                <artifactId>notnull</artifactId>
-                <version>0.1.0-SNAPSHOT</version> <!-- same version as the dependency -->
+                <artifactId>notNull</artifactId>
+                <version>0.1.1-SNAPSHOT</version> <!-- same version as the dependency -->
             </path>
         </annotationProcessorPaths>
     </configuration>
@@ -57,8 +57,8 @@ enable the annotation processor (since JDK 23 javac no longer runs processors it
 ```
 
 The processor's own dependencies (the shared processor base and StringTemplate)
-are bundled inside the notnull jar, so this one entry is enough.
-(without Maven: `javac --processor-path notnull.jar:validation-api.jar ...`)
+are bundled inside the notNull jar, so this one entry is enough.
+(without Maven: `javac --processor-path notNull.jar:validation-api.jar ...`)
 
 mark your record components (or constructor parameters) with `@notNull`
 ```java
@@ -88,6 +88,11 @@ import eu.pm.validation.ValidatorServiceRegistry;
         System.out.println(errors);   // [firstName must not be null, address is required]
         
 ```
+
+### Upgrading from 0.1.0
+
+The artifact is now `notNull`; up to 0.1.0 it was `notnull`. Change the
+`artifactId` in both places. The package `eu.pm.validation.notnull` stays.
 
 ### Upgrading from 0.0.x
 
