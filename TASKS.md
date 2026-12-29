@@ -4,18 +4,6 @@
 
 ## Active
 
-- [ ] **T-017 Make notnull and notBlank usable in the same project** - design
-  - verify: manual: a consumer module depending on both notnull and notBlank, with a record using @notNull and @notBlank, compiles and both validations run
-  - blocked-by: T-016 - needs the shared commons lib and its aggregating registry
-  - area: design
-  - added: 2026-12-25 by claude
-  - notes: Besides the shared classes and SPI file (T-016), both processors
-    generate <package>.<Class>ValidatorService for a record using both
-    annotations (duplicate class). Rename to <Class>NotNullValidatorService
-    and move notNull, notNullProcessor, notNullValidator to
-    eu.pm.validation.notnull so the commons package isn't split. Same as
-    notBlank T-019.
-
 - [ ] **T-020 Clean up the README and fix the documented version** - docs
   - verify: repo: ! grep -q 'Getting started' README.md
   - verify: repo: ! grep -q 'makeareadme' README.md
@@ -45,6 +33,24 @@
 ## Someday
 
 ## Done
+
+- [x] ~~**T-017 Make notnull and notBlank usable in the same project**~~ (2026-12-29) - design
+  - verify: manual: a consumer module depending on both notnull and notBlank, with a record using @notNull and @notBlank, compiles and both validations run
+  - blocked-by: T-016 - needs the shared commons lib and its aggregating registry
+  - area: design
+  - added: 2026-12-25 by claude
+  - notes: Besides the shared classes and SPI file (T-016), both processors
+    generate <package>.<Class>ValidatorService for a record using both
+    annotations (duplicate class). Rename to <Class>NotNullValidatorService
+    and move notNull, notNullProcessor, notNullValidator to
+    eu.pm.validation.notnull so the commons package isn't split. Same as
+    notBlank T-019.
+  - confirmed: manual by user 2026-12-29
+
+- [x] ~~**T-028 Give notnull a stable JPMS module name**~~ (2026-12-29) - build
+  - verify: repo: grep -q 'Automatic-Module-Name.eu.pm.validation.notnull./Automatic-Module-Name' pom.xml
+  - notes: Automatic-Module-Name eu.pm.validation.notnull in the jar manifest (maven-jar-plugin; kept by shade), so modular apps write requires eu.pm.validation.notnull instead of a name derived from the jar file. A real module-info later (needs commons 0.1.1+, where validation-api is module eu.pm.validation) must keep this name.
+  - added: 2026-12-29 by claude
 
 - [x] ~~**T-015 Modernise the compiler setup**~~ (2026-12-29) - build
   - verify: repo: grep -q 'maven.compiler.release.25./maven.compiler.release' pom.xml

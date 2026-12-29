@@ -45,7 +45,7 @@ enable the annotation processor (since JDK 23 javac no longer runs processors it
 
 The processor's own dependencies (the shared processor base and StringTemplate)
 are bundled inside the notnull jar, so this one entry is enough.
-(without Maven: `javac --processor-path notnull.jar ...`)
+(without Maven: `javac --processor-path notnull.jar:validation-api.jar ...`)
 
 mark your record components (or constructor parameters) with `@notNull`
 ```java
