@@ -1,3 +1,10 @@
 .m2/repository/
 target/
 /.attic/
+
+# IDE
+.idea/
+*.iml
+
+# macOS
+.DS_Store

@@ -4,18 +4,13 @@
 
 ## Active
 
-- [ ] **T-020 Clean up the README and fix the documented version** - docs
-  - verify: repo: ! grep -q 'Getting started' README.md
-  - verify: repo: ! grep -q 'makeareadme' README.md
-  - verify: repo: ! grep -q '0.0.2-SNAPSHOT' README.md
-  - area: docs
-  - added: 2026-12-25 by claude
-  - notes: README shows version 0.0.2-SNAPSHOT; pom is 0.0.6-SNAPSHOT and
-    the latest tag is 0.0.5. Show the latest release (or a placeholder
-    that the release job fills in). Remove the commented-out GitLab
-    template (from line 62). Document the processor setup from T-002.
+## Waiting On
 
-- [ ] **T-022 Repository hygiene: ignore IDE/macOS files, decide on .attic** - cleanup
+## Someday
+
+## Done
+
+- [x] ~~**T-022 Repository hygiene: ignore IDE/macOS files, decide on .attic**~~ (2026-12-29) - cleanup
   - verify: repo: grep -qx '.idea/' .gitignore
   - verify: repo: grep -qx '.DS_Store' .gitignore
   - verify: repo: ! git ls-files --error-unmatch .attic/notNullProcessor.java
@@ -28,11 +23,16 @@
     staged but not committed: unstage and delete it, or add .attic/ to
     .gitignore; git history is the better archive.
 
-## Waiting On
-
-## Someday
-
-## Done
+- [x] ~~**T-020 Clean up the README and fix the documented version**~~ (2026-12-29) - docs
+  - verify: repo: ! grep -q 'Getting started' README.md
+  - verify: repo: ! grep -q 'makeareadme' README.md
+  - verify: repo: ! grep -q '0.0.2-SNAPSHOT' README.md
+  - area: docs
+  - added: 2026-12-25 by claude
+  - notes: README shows version 0.0.2-SNAPSHOT; pom is 0.0.6-SNAPSHOT and
+    the latest tag is 0.0.5. Show the latest release (or a placeholder
+    that the release job fills in). Remove the commented-out GitLab
+    template (from line 62). Document the processor setup from T-002.
 
 - [x] ~~**T-017 Make notnull and notBlank usable in the same project**~~ (2026-12-29) - design
   - verify: manual: a consumer module depending on both notnull and notBlank, with a record using @notNull and @notBlank, compiles and both validations run
