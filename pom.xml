@@ -10,7 +10,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.source>25</maven.compiler.source>
         <maven.compiler.target>25</maven.compiler.target>
-        <validation-commons.version>0.1.0-SNAPSHOT</validation-commons.version>
+        <validation-commons.version>0.1.0</validation-commons.version>
     </properties>
 
     <!-- required by mvn-release (maven-release-plugin pushes the release commits + tag here) -->
