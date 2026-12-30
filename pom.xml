@@ -11,7 +11,7 @@
         <!-- javac option "release 25": language level, class file version and the JDK 25 API in one,
              so a build on a newer JDK can't use APIs that don't exist on 25 -->
         <maven.compiler.release>25</maven.compiler.release>
-        <validation-commons.version>0.1.0</validation-commons.version>
+        <validation-commons.version>0.2.0</validation-commons.version>
     </properties>
 
     <!-- required by mvn-release (maven-release-plugin pushes the release commits + tag here) -->
@@ -47,7 +47,7 @@
             <artifactId>validation-api</artifactId>
             <version>${validation-commons.version}</version>
         </dependency>
-        <!-- compile time: the shared processor base and its template engine (ST4 + antlr-runtime).
+        <!-- compile time: the shared processor base.
              Bundled into this jar by maven-shade-plugin, relocated, and removed from the installed pom -->
         <dependency>
             <groupId>eu.pm.validation</groupId>
@@ -104,7 +104,7 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.4</version>
             </plugin>
-            <!-- bundles validation-processor, ST4 and antlr-runtime into notNull's jar under
+            <!-- bundles validation-processor into notNull's jar under
                  eu.pm.validation.notnull.shaded, so users need a single annotationProcessorPaths
                  entry and two validators built on different commons versions can't clash -->
             <plugin>
@@ -134,8 +134,6 @@
                             <artifactSet>
                                 <includes>
                                     <include>eu.pm.validation:validation-processor</include>
-                                    <include>org.antlr:ST4</include>
-                                    <include>org.antlr:antlr-runtime</include>
                                 </includes>
                             </artifactSet>
                             <relocations>
@@ -143,24 +141,9 @@
                                     <pattern>eu.pm.validation.processor</pattern>
                                     <shadedPattern>eu.pm.validation.notnull.shaded.processor</shadedPattern>
                                 </relocation>
-                                <relocation>
-                                    <pattern>org.stringtemplate</pattern>
-                                    <shadedPattern>eu.pm.validation.notnull.shaded.org.stringtemplate</shadedPattern>
-                                </relocation>
-                                <relocation>
-                                    <pattern>org.antlr</pattern>
-                                    <shadedPattern>eu.pm.validation.notnull.shaded.org.antlr</shadedPattern>
-                                </relocation>
                             </relocations>
                             <filters>
-                                <!-- the bundled jars' own metadata; notNull's manifest and pom.properties stay -->
-                                <filter>
-                                    <artifact>org.antlr:*</artifact>
-                                    <excludes>
-                                        <exclude>META-INF/MANIFEST.MF</exclude>
-                                        <exclude>META-INF/maven/**</exclude>
-                                    </excludes>
-                                </filter>
+                                <!-- the bundled jar's own metadata; notNull's manifest and pom.properties stay -->
                                 <filter>
                                     <artifact>eu.pm.validation:validation-processor</artifact>
                                     <excludes>

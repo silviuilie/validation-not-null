@@ -10,6 +10,12 @@
 
 ## Done
 
+- [x] ~~**T-029 Upgrade to the commons release without StringTemplate**~~ (2026-12-29) - build
+  - verify: repo: ! grep -q 'org.antlr' pom.xml
+  - verify: repo: ! grep -q 'and StringTemplate' README.md
+  - notes: Moved to commons 0.2.0: no StringTemplate or antlr in the jar (470 KB to about 21 KB), and validate returns a read-only list.
+  - added: 2026-12-29 by claude
+
 - [x] ~~**T-022 Repository hygiene: ignore IDE/macOS files, decide on .attic**~~ (2026-12-29) - cleanup
   - verify: repo: grep -qx '.idea/' .gitignore
   - verify: repo: grep -qx '.DS_Store' .gitignore

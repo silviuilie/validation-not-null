@@ -4,8 +4,8 @@ include:
       image: maven:3.9.11-eclipse-temurin-25-noble
       deploy-enabled: true
   # semantic-release computes the next semver from conventional commits (feat: -> minor,
-  # fix: -> patch, feat!/BREAKING CHANGE -> major; chore:/doc:/build: alone -> no release). Only
-  # its info job runs: the manual mvn-release job on main then releases that version
+  # fix: -> patch, breaking -> minor while on 0.x, see .releaserc; chore:/doc:/build: alone -> no
+  # release). Only its info job runs; mvn-release (below) then releases that version
   # (release:prepare commits + tags), and the tag pipeline's mvn-deploy-release publishes the jar.
   # Needs CI variables: GITLAB_TOKEN (semrel), GIT_USER_NAME + GIT_PASSWORD (release push).
   - component: $CI_SERVER_FQDN/to-be-continuous/semantic-release/gitlab-ci-semrel@4.3.1
@@ -38,6 +38,15 @@ stages:
   - build
   - publish
   - test
+
+# Releases on main: by itself when the last commit of the push has [release] in its message, else
+# with the manual button. Never create the tag by hand: this job sets the version in the poms first.
+mvn-release:
+  rules:
+    - if: '$CI_COMMIT_REF_NAME =~ $PROD_REF && $CI_COMMIT_MESSAGE =~ /\[release\]/'
+    - if: '$CI_COMMIT_REF_NAME =~ $PROD_REF'
+      when: manual
+      allow_failure: true
 
 # GitLab release for each tag pushed by mvn-release (semantic-release's own job is disabled, and
 # it is what would otherwise create the GitLab release). Notes list the feat:/fix: commits since

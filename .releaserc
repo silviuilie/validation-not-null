@@ -1,0 +1,10 @@
+# semantic-release: works out the next version from the commits since the last tag.
+# Keep options at the top level: the CI template replaces a "plugins" section.
+tagFormat: '${version}'
+branches:
+  - main
+# while on 0.x a breaking change (feat!: or BREAKING CHANGE:) is a minor version, not 1.0.0;
+# remove this to release 1.0.0
+releaseRules:
+  - breaking: true
+    release: minor

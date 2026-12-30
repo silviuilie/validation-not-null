@@ -56,8 +56,8 @@ enable the annotation processor (since JDK 23 javac no longer runs processors it
 
 ```
 
-The processor's own dependencies (the shared processor base and StringTemplate)
-are bundled inside the notNull jar, so this one entry is enough.
+The shared processor base is bundled inside the notNull jar, so this one entry is
+enough.
 (without Maven: `javac --processor-path notNull.jar:validation-api.jar ...`)
 
 mark your record components (or constructor parameters) with `@notNull`
@@ -94,6 +94,8 @@ import eu.pm.validation.ValidatorServiceRegistry;
 The artifact is now `notNull`; up to 0.1.0 it was `notnull`. Change the
 `artifactId` in both places. The package `eu.pm.validation.notnull` stays.
 
+The list returned by `validate` is now read-only; copy it if you need to change it.
+
 ### Upgrading from 0.0.x
 
 0.1.0 moves to [validation commons](https://gitlab.com/mt4321138/validation/commons):
@@ -102,3 +104,7 @@ The artifact is now `notNull`; up to 0.1.0 it was `notnull`. Change the
 - generated classes are called `PersonNotNullValidator` (was `PersonValidatorService`);
 - get the registry with `ValidatorServiceRegistry.get()`;
 - drop the `org.antlr:ST4` entry from `annotationProcessorPaths`.
+
+## Contributing
+
+Building, commit messages and releases: see [CONTRIBUTING.md](CONTRIBUTING.md).
